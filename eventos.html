@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="es"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos - DeportesTVHD</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="/favi203.png" type="image/svg+xml">
+
+    <style>
+      :root { 
+        --bg: #071525;
+        --card: #0d2238;
+        --blue: #0099ff;
+        --blue-hover: #19a7ff;
+        --gold: #ffd700;
+        --text: #e0e0e0;
+        --border-color: #16466b;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body { 
+        background: var(--bg); 
+        color: var(--text); 
+        font-family: system-ui, -apple-system, Arial, sans-serif; 
+        display: flex; 
+        flex-direction: column; 
+        min-height: 100vh; 
+      }
+
+      header { 
+        background: #000; 
+        border-bottom: 3px solid var(--blue); 
+        padding: 15px; 
+        text-align: center; 
+      }
+
+      .logo { 
+        font-size: 1.2rem; 
+        font-weight: 800; 
+        color: #fff; 
+        text-decoration: none; 
+        text-transform: uppercase; 
+      }
+
+      .logo span {
+        color: var(--blue);
+      }
+
+      .container { 
+        max-width: 1000px; 
+        width: 100%; 
+        margin: 20px auto; 
+        padding: 0 15px; 
+        flex: 1; 
+      }
+
+      .player-wrapper {
+        position: relative;
+        padding-bottom: 56.25%; 
+        height: 0;
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        border: 1px solid var(--border-color);
+      }
+
+      .player-wrapper iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+
+      .info-box {
+        background: var(--card);
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 20px;
+        border-left: 4px solid var(--blue);
+      }
+
+      .info-box h2 {
+        color: #fff;
+        margin-bottom: 10px;
+        font-size: 1.2rem;
+      }
+
+      .info-box p {
+        color: #aaa;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .btn-back {
+        display: inline-block;
+        margin-top: 15px;
+        padding: 10px 20px;
+        background: var(--border-color);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 600;
+        transition: background 0.2s, color 0.2s;
+      }
+
+      .btn-back:hover { 
+        background: var(--blue); 
+        color: #fff; 
+      }
+
+      .error-msg {
+        text-align: center;
+        padding: 40px;
+        color: #ff4444;
+        font-size: 1.1rem;
+      }
+
+      footer { 
+        background: #030b14; 
+        border-top: 2px solid var(--blue); 
+        text-align: center; 
+        padding: 20px; 
+        margin-top: 40px; 
+        font-size: 0.8rem; 
+        color: #666; 
+      }
+    </style>
+<style type="text/css">* {user-select: auto !important; -webkit-user-select: auto !important;}</style><input type="hidden" id="inject_idm_text_selection"></head>
+
+<body>
+
+    <header>
+        <a href="/" class="logo" aria-label="Inicio Agenda Deportiva">
+            DEPORTES<span>TVHD</span>.SI
+        </a>
+    </header>
+
+    <main class="container">
+
+        <div id="player-container" class="player-wrapper"><iframe src="https://stream85x.sbs/global1.php?channel=disney4" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen="true" scrolling="no"></iframe></div>
+
+        <div class="info-box">
+            <h2>📺 Transmisión en Vivo</h2>
+
+            <p>
+                Estás viendo este evento a través de una plataforma oficial.
+                Si el reproductor no carga, intenta refrescar la página o verifica
+                tu conexión a internet. Recuerda desactivar el bloqueador de anuncios
+                (AdBlock) para una mejor experiencia.
+            </p>
+
+            <a href="/" class="btn-back">← Volver a la Agenda</a>
+        </div>
+
+    </main>
+
+    <footer>
+        <p>© 2026 deportestvhd.si - Este sitio es solo un directorio informativo.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const encodedUrl = urlParams.get('r');
+            const container = document.getElementById('player-container');
+
+            if (encodedUrl) {
+
+                try {
+
+                    let decodedUrl = atob(encodedUrl);
+
+                    if (
+                        !decodedUrl.startsWith('http://') &&
+                        !decodedUrl.startsWith('https://')
+                    ) {
+                        throw new Error("URL no válida");
+                    }
+
+                    const iframe = document.createElement('iframe');
+
+                    iframe.src = decodedUrl;
+
+                    iframe.setAttribute(
+                        'allow',
+                        'autoplay; encrypted-media; fullscreen; picture-in-picture'
+                    );
+
+                    iframe.setAttribute('allowfullscreen', 'true');
+                    iframe.setAttribute('scrolling', 'no');
+
+                    container.innerHTML = '';
+                    container.appendChild(iframe);
+
+                } catch (error) {
+
+                    container.innerHTML = `
+                        <div class="error-msg">
+                            <h3>⚠️ Enlace no válido o corrupto</h3>
+                            <p>Por favor, vuelve a la agenda y selecciona otro canal.</p>
+                            <a href="/" class="btn-back">Volver al inicio</a>
+                        </div>
+                    `;
+
+                }
+
+            } else {
+
+                container.innerHTML = `
+                    <div class="error-msg">
+                        <h3>⚠️ No se especificó ningún evento</h3>
+                        <a href="/" class="btn-back">Volver a la Agenda</a>
+                    </div>
+                `;
+
+            }
+
+        });
+    </script>
+
+
+
+</body></html>
