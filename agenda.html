@@ -445,137 +445,123 @@ document.write('<script src="/ecuatvhd/eventos.js?v=' + Date.now() + '"><\/scrip
 
 
 <!-- ANUNCIO ECUATVhd -->
+
 <style>
-#ecuatv-anuncio {
+#ecu-anuncio {
   position: fixed;
   inset: 0;
-  z-index: 999999;
-  background: rgba(0,0,0,.88);
-  display: flex;
-  justify-content: center;
+  z-index: 99999999;
+  background: rgba(0,0,0,.90);
+  display: none;
   align-items: center;
-  padding: 15px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity .7s ease, visibility .7s;
-}
-
-#ecuatv-anuncio.visible {
+  justify-content: center;
+  padding: 10px;
   opacity: 1;
-  visibility: visible;
+  transition: opacity .7s, transform .7s;
 }
 
-#ecuatv-anuncio.ocultar {
+#ecu-anuncio.ecu-salida {
   opacity: 0;
-  transform: scale(.65);
+  transform: scale(.5);
 }
 
-.ecuatv-caja {
+.ecu-ventana {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+.ecu-ventana iframe {
+  display: block;
+  width: 100%;
+  height: 450px;
+  border: none;
+}
+
+.ecu-texto {
   background: #111827;
   color: white;
-  width: 100%;
-  max-width: 380px;
-  padding: 25px 18px;
-  border-radius: 16px;
-  text-align: center;
-  border: 2px solid #eab308;
-  box-shadow: 0 0 25px #eab30855;
-  transform: scale(.8);
-  transition: transform .7s ease;
-  font-family: Arial, sans-serif;
-}
-
-#ecuatv-anuncio.visible .ecuatv-caja {
-  transform: scale(1);
-}
-
-.ecuatv-caja h2 {
-  color: #facc15;
-  font-size: 23px;
-  margin: 0 0 15px;
-}
-
-.ecuatv-caja p {
+  padding: 15px 5px;
   font-size: 17px;
-  line-height: 1.5;
-}
-
-.ecuatv-caja a {
-  display: block;
-  background: #eab308;
-  color: #111;
-  padding: 13px;
-  margin-top: 18px;
-  border-radius: 8px;
   font-weight: bold;
-  text-decoration: none;
 }
 
-.ecuatv-tiempo {
-  margin-top: 15px;
+#ecu-tiempo {
   color: #facc15;
-  font-size: 14px;
+  margin-top: 7px;
 }
 </style>
 
-<div id="ecuatv-anuncio">
-  <div class="ecuatv-caja">
-    <h2>📺 ECUATVhd</h2>
+<div id="ecu-anuncio">
+  <div class="ecu-ventana">
 
-    <p>
-      ¡Espera un momento! ❤️<br>
-      Nos ayudas a ganar y seguir
-      con los partidos en vivo.
-    </p>
+    <iframe
+      src="https://budgetezy.org/4/cac9ae4158ca85c82b78d26418695883"
+      title="Publicidad ECUATVhd">
+    </iframe>
 
-    <a href="https://budgetezy.org/4/cac9ae4158ca85c82b78d26418695883"
-       target="_blank"
-       rel="noopener noreferrer">
-       APOYAR A ECUATVhd
-    </a>
-
-    <div class="ecuatv-tiempo">
-      El anuncio desaparecerá automáticamente.
+    <div class="ecu-texto">
+      Espera un momento, la publicidad dura 15 segundos.
+      <div id="ecu-tiempo">15 segundos</div>
     </div>
+
   </div>
 </div>
 
 <script>
 (function() {
-  const anuncio = document.getElementById('ecuatv-anuncio');
+  const CLAVE = "ECUATVHD_ULTIMA_PUBLICIDAD";
+  const CADA = 9 * 60 * 60 * 1000;
+  const DURACION = 15;
 
-  const INTERVALO = 9 * 60 * 60 * 1000;
-  const DURACION = 15000;
-  const CLAVE = 'ecuatv_ultimo_anuncio';
+  function iniciarAnuncio() {
+    let ultima = 0;
 
-  function mostrarAnuncio() {
-    anuncio.classList.add('visible');
+    try {
+      ultima = Number(localStorage.getItem(CLAVE)) || 0;
+    } catch(e) {
+      return;
+    }
 
-    setTimeout(function() {
-      anuncio.classList.add('ocultar');
-
-      setTimeout(function() {
-        anuncio.classList.remove('visible', 'ocultar');
-      }, 750);
-
-    }, DURACION);
-  }
-
-  try {
-    const ultimo = Number(localStorage.getItem(CLAVE)) || 0;
     const ahora = Date.now();
 
-    if (ahora - ultimo >= INTERVALO) {
-      localStorage.setItem(CLAVE, String(ahora));
+    // Mostrar únicamente si pasaron 9 horas
+    if (ahora - ultima < CADA) return;
 
-      setTimeout(mostrarAnuncio, 1000);
-    }
-  } catch (e) {
-    setTimeout(mostrarAnuncio, 1000);
+    const anuncio = document.getElementById("ecu-anuncio");
+    const tiempo = document.getElementById("ecu-tiempo");
+
+    // Registrar la hora de aparición
+    localStorage.setItem(CLAVE, String(ahora));
+
+    anuncio.style.display = "flex";
+
+    let segundos = DURACION;
+
+    const reloj = setInterval(function() {
+      segundos--;
+      tiempo.textContent = segundos + " segundos";
+
+      if (segundos <= 0) {
+        clearInterval(reloj);
+
+        anuncio.classList.add("ecu-salida");
+
+        setTimeout(function() {
+          anuncio.style.display = "none";
+        }, 750);
+      }
+    }, 1000);
   }
+
+  iniciarAnuncio();
 })();
 </script>
-<!-- FIN ANUNCIO ECUATVhd -->
+
 
 
     
