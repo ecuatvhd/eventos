@@ -442,6 +442,142 @@ document.write('<script src="/ecuatvhd/eventos.js?v=' + Date.now() + '"><\/scrip
     contadorImg.src = "//whos.amung.us/cwidget/erfdy91me5/000000ffffff.png?" + new Date().getTime();
   }, 2000);
 </script>
+
+
+<!-- ANUNCIO ECUATVhd -->
+<style>
+#ecuatv-anuncio {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(0,0,0,.88);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .7s ease, visibility .7s;
+}
+
+#ecuatv-anuncio.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+#ecuatv-anuncio.ocultar {
+  opacity: 0;
+  transform: scale(.65);
+}
+
+.ecuatv-caja {
+  background: #111827;
+  color: white;
+  width: 100%;
+  max-width: 380px;
+  padding: 25px 18px;
+  border-radius: 16px;
+  text-align: center;
+  border: 2px solid #eab308;
+  box-shadow: 0 0 25px #eab30855;
+  transform: scale(.8);
+  transition: transform .7s ease;
+  font-family: Arial, sans-serif;
+}
+
+#ecuatv-anuncio.visible .ecuatv-caja {
+  transform: scale(1);
+}
+
+.ecuatv-caja h2 {
+  color: #facc15;
+  font-size: 23px;
+  margin: 0 0 15px;
+}
+
+.ecuatv-caja p {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.ecuatv-caja a {
+  display: block;
+  background: #eab308;
+  color: #111;
+  padding: 13px;
+  margin-top: 18px;
+  border-radius: 8px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.ecuatv-tiempo {
+  margin-top: 15px;
+  color: #facc15;
+  font-size: 14px;
+}
+</style>
+
+<div id="ecuatv-anuncio">
+  <div class="ecuatv-caja">
+    <h2>📺 ECUATVhd</h2>
+
+    <p>
+      ¡Espera un momento! ❤️<br>
+      Nos ayudas a ganar y seguir
+      con los partidos en vivo.
+    </p>
+
+    <a href="https://budgetezy.org/4/cac9ae4158ca85c82b78d26418695883"
+       target="_blank"
+       rel="noopener noreferrer">
+       APOYAR A ECUATVhd
+    </a>
+
+    <div class="ecuatv-tiempo">
+      El anuncio desaparecerá automáticamente.
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const anuncio = document.getElementById('ecuatv-anuncio');
+
+  const INTERVALO = 9 * 60 * 60 * 1000;
+  const DURACION = 15000;
+  const CLAVE = 'ecuatv_ultimo_anuncio';
+
+  function mostrarAnuncio() {
+    anuncio.classList.add('visible');
+
+    setTimeout(function() {
+      anuncio.classList.add('ocultar');
+
+      setTimeout(function() {
+        anuncio.classList.remove('visible', 'ocultar');
+      }, 750);
+
+    }, DURACION);
+  }
+
+  try {
+    const ultimo = Number(localStorage.getItem(CLAVE)) || 0;
+    const ahora = Date.now();
+
+    if (ahora - ultimo >= INTERVALO) {
+      localStorage.setItem(CLAVE, String(ahora));
+
+      setTimeout(mostrarAnuncio, 1000);
+    }
+  } catch (e) {
+    setTimeout(mostrarAnuncio, 1000);
+  }
+})();
+</script>
+<!-- FIN ANUNCIO ECUATVhd -->
+
+
     
 </body></html>      
   
