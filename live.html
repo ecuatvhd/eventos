@@ -1,784 +1,165 @@
-<!DOCTYPE html><html lang="es" class="dark"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Reproductor En Vivo HLS — StreamLive</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="bff4f869010849e0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        'live': '#E11D48',
-        'on-live': '#FFFFFF',
-        'accent': '#38BDF8',
-        'on-accent': '#082F49',
-        'success': '#10B981',
-        'on-success': '#022C22',
-        'light-primary': '#B80035',
-        'light-on-primary': '#FFFFFF',
-        'light-primary-container': '#E11D48',
-        'light-on-primary-container': '#FFFFFF',
-        'light-surface': '#F8FAFC',
-        'light-surface-container': '#F1F5F9',
-        'light-surface-container-high': '#E2E8F0',
-        'light-on-surface': '#0F172A',
-        'light-on-surface-variant': '#475569',
-        'light-outline': '#94A3B8',
-        'dark-primary': '#E11D48',
-        'dark-on-primary': '#FFFFFF',
-        'dark-primary-container': '#BE0037',
-        'dark-on-primary-container': '#FFEDEC',
-        'dark-surface': '#0B0D12',
-        'dark-surface-dim': '#07090D',
-        'dark-surface-container-low': '#12151E',
-        'dark-surface-container': '#181C27',
-        'dark-surface-container-high': '#222736',
-        'dark-on-surface': '#F8FAFC',
-        'dark-on-surface-variant': '#CBD5E1',
-        'dark-outline': '#475569',
-        'dark-scrim': '#000000',
-      },
-      borderRadius: {
-        'sm': '6px',
-        'DEFAULT': '10px',
-        'md': '14px',
-        'lg': '20px',
-        'full': '9999px',
-      },
-      spacing: {
-        'gutter-xs': '4px',
-        'gutter-sm': '8px',
-        'gutter-md': '16px',
-        'gutter-lg': '24px',
-        'gutter-xl': '32px',
-        'hud-pad': '20px',
-      },
-      fontFamily: {
-        'headline': ['"Alata"', 'sans-serif'],
-        'title': ['"Instrument Sans"', 'sans-serif'],
-        'body': ['"Instrument Sans"', 'sans-serif'],
-        'label': ['"Instrument Sans"', 'sans-serif'],
-        'mono': ['"Red Hat Mono"', 'monospace'],
-      },
-      fontSize: {
-        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
-        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
-        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
-        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
-        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '700' }],
-        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
-      },
-      transitionDuration: {
-        'state-change': '100ms',
-        'hud-fade': '220ms',
-      },
-      transitionDelay: {
-        'state-change': '0ms',
-        'hud-fade': '0ms',
-      },
-      transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'hud-fade': 'cubic-bezier(0.2, 0, 0, 1)',
-      },
-    },
-  },
-};
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-</script>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
-      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: #07090D;
-      overflow: hidden;
-      -webkit-tap-highlight-color: transparent;
-    }
-    input[type="range"].live-scrubber {
-      -webkit-appearance: none;
-      appearance: none;
-      background: transparent;
-      cursor: pointer;
-    }
-    input[type="range"].live-scrubber::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background: #E11D48;
-      border: 2px solid #F8FAFC;
-    }
-    input[type="range"].live-scrubber::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background: #E11D48;
-      border: 2px solid #F8FAFC;
-    }
-    @keyframes livePulse {
-      0%, 100% {
-        background-color: #E11D48;
-        box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55);
-      }
-      50% {
-        background-color: #BE123C;
-        box-shadow: 0 0 0 6px rgba(225, 29, 72, 0);
-      }
-    }
-    .is-live-pulse {
-      animation: livePulse 2s ease-in-out infinite;
-    }
-  </style>
-</head>
-<body class="bg-dark-surface-dim text-dark-on-surface font-body select-none">
+---
+name: "StreamLive HLS"
+description: "Broadcast-grade dark cinema design system for a full-screen horizontal HLS live video player embedded in AppCreator24 WebView."
+---
 
-  <!-- Full-bleed Horizontal Live Player Root -->
-  <main id="player-root" class="relative w-full min-h-[1024px] bg-dark-surface-dim flex items-center justify-center overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+## Overview
 
-    <!-- Video Element (defaults to object-cover for full-device fill mode) -->
-    <video id="hls-video" class="absolute inset-0 w-full h-full object-cover bg-dark-surface-dim" playsinline webkit-playsinline autoplay muted></video>
+StreamLive HLS is a focused, distraction-free dark cinema interface built for live `.m3u8` video playback in horizontal fullscreen inside mobile WebViews (AppCreator24) and GitHub Pages. The visual language prioritizes the video frame above everything else: translucent dark scrims fade in only when needed, controls use crisp geometric SVG iconography, and a high-contrast crimson live indicator anchors the stream state at a glance.
 
-    <!-- Ambient Cinema Backdrop when stream is connecting or previewed -->
-    <div id="stream-backdrop" class="absolute inset-0 pointer-events-none bg-gradient-to-t from-dark-surface-dim via-dark-surface-container-low/40 to-dark-surface-dim/80"></div>
+## Colors
 
-    <!-- Top Directional Scrim -->
-    <div id="hud-top-scrim" class="absolute inset-x-0 top-0 h-28 pointer-events-none bg-gradient-to-b from-dark-scrim/80 via-dark-scrim/35 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
+The palette pairs deep neutral broadcast blacks with crisp white foregrounds for effortless legibility over moving video, accented by a vivid crimson live-broadcast hue reserved exclusively for the **EN VIVO** indicator and active scrub progress.
 
-    <!-- Bottom Directional Scrim -->
-    <div id="hud-bottom-scrim" class="absolute inset-x-0 bottom-0 h-36 pointer-events-none bg-gradient-to-t from-dark-scrim/90 via-dark-scrim/45 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
+- **Primary / Live Crimson:** Used for the live broadcast badge, active progress bar, and primary focus states.
+- **Cinema Surfaces:** Neutral obsidian and slate-charcoal layers keep the player frame invisible against the device bezel and prevent halation.
+- **Scrim & Ghost Controls:** Translucent dark overlays (`scrim`) ensure white SVG icons and timecodes remain legible over bright video frames.
 
-    <!-- TOP BAR: Corner Transparent SVG Back (go:exitos) + Live Badge + Stream Title + Quick URL Config -->
-    <header id="hud-top" class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-gutter-lg pt-gutter-md pb-gutter-sm transition-opacity duration-hud-fade ease-hud-fade">
-      <div class="flex items-center gap-gutter-md">
-        <!-- Transparent SVG Back Button with go:exitos for AppCreator24 -->
-        <a id="btn-back-exitos" href="go:exitos" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retroceder" title="Retroceder" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-transparent text-dark-on-surface hover:bg-dark-scrim/35 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6"></path>
-          </svg>
-        </a>
+```yaml
+colors:
+  live: "#E11D48"
+  on-live: "#FFFFFF"
+  accent: "#38BDF8"
+  on-accent: "#082F49"
+  success: "#10B981"
+  on-success: "#022C22"
+  light:
+    primary: "#B80035"
+    on-primary: "#FFFFFF"
+    primary-container: "#E11D48"
+    on-primary-container: "#FFFFFF"
+    surface: "#F8FAFC"
+    surface-container: "#F1F5F9"
+    surface-container-high: "#E2E8F0"
+    on-surface: "#0F172A"
+    on-surface-variant: "#475569"
+    outline: "#94A3B8"
+  dark:
+    primary: "#E11D48"
+    on-primary: "#FFFFFF"
+    primary-container: "#BE0037"
+    on-primary-container: "#FFEDEC"
+    surface: "#0B0D12"
+    surface-dim: "#07090D"
+    surface-container-low: "#12151E"
+    surface-container: "#181C27"
+    surface-container-high: "#222736"
+    on-surface: "#F8FAFC"
+    on-surface-variant: "#CBD5E1"
+    outline: "#475569"
+    scrim: "#000000"
+```
 
-        <!-- Live Stream Indicator Badge -->
-        <button id="btn-live-edge" type="button" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" aria-label="Transmisión en vivo, ir al directo" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-live text-on-live font-label text-label-sm uppercase tracking-wider active:scale-95 transition-transform duration-state-change ease-state-change">
-          <span id="live-dot" class="w-2 h-2 rounded-full bg-on-live" aria-hidden="true"></span>
-          <span data-design-text-token="label-sm">EN VIVO</span>
-        </button>
+## Typography
 
-        <h1 id="stream-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface hidden sm:block">Transmisión en Vivo</h1>
-      </div>
+A technical, high-legibility pairing: **Alata** for stream titles and player overlays, **Instrument Sans** for compact control labels and status chips, and **Red Hat Mono** with tabular numerals for live timecodes and buffer readouts.
 
-      <!-- Right Top Status: Mode Pill -->
-      <div class="flex items-center gap-gutter-sm">
-        <span id="fit-mode-pill" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm bg-dark-scrim/55 border border-dark-outline/40 text-dark-on-surface font-mono text-mono-sm">
-          <span id="fit-mode-label" data-design-text-token="mono-sm">RELLENO</span>
-        </span>
-      </div>
-    </header>
+```yaml
+typography:
+  headline-lg:
+    fontFamily: "Alata"
+    fontSize: 28px
+    fontWeight: 400
+    lineHeight: 34px
+    letterSpacing: -0.25px
+  headline-md:
+    fontFamily: "Alata"
+    fontSize: 20px
+    fontWeight: 400
+    lineHeight: 26px
+    letterSpacing: 0px
+  title-md:
+    fontFamily: "Instrument Sans"
+    fontSize: 16px
+    fontWeight: 600
+    lineHeight: 22px
+    letterSpacing: 0px
+  body-md:
+    fontFamily: "Instrument Sans"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+    letterSpacing: 0.1px
+  label-lg:
+    fontFamily: "Instrument Sans"
+    fontSize: 14px
+    fontWeight: 600
+    lineHeight: 18px
+    letterSpacing: 0.2px
+  label-sm:
+    fontFamily: "Instrument Sans"
+    fontSize: 12px
+    fontWeight: 700
+    lineHeight: 14px
+    letterSpacing: 0.6px
+  mono-sm:
+    fontFamily: "Red Hat Mono"
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 16px
+    letterSpacing: 0.2px
+```
 
-    <!-- CENTER TRANSPORT OVERLAY: Rewind -10s | Play/Pause | Forward +10s (Adelantar) -->
-    <section id="hud-center" class="relative z-20 flex items-center justify-center gap-gutter-xl transition-opacity duration-hud-fade ease-hud-fade" aria-label="Controles de reproducción">
-      <!-- Rewind 10s -->
-      <button id="btn-rewind" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retroceder 10 segundos" class="inline-flex flex-col items-center justify-center w-14 h-14 rounded-full bg-dark-scrim/50 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/75 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-          <path d="M3 3v5h5"></path>
-        </svg>
-        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">-10s</span>
-      </button>
+## Layout & Spacing
 
-      <!-- Play / Pause Primary -->
-      <button id="btn-play-pause" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Reproducir o pausar" class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-live text-on-live hover:opacity-90 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-        <svg id="icon-play" class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
-          <polygon points="6 3 20 12 6 21 6 3"></polygon>
-        </svg>
-        <svg id="icon-pause" class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
-          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
-        </svg>
-      </button>
+The player uses a **100% full-bleed viewport** layout (`100vw` x `100dvh`) with zero outer margins so the video fills the entire device screen in horizontal landscape orientation. Controls float inside safe-area-aware top and bottom HUD bars with an 8px spacing grid and generous 44px+ touch targets for mobile thumbs.
 
-      <!-- Forward 10s (Adelantar) -->
-      <button id="btn-forward" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Adelantar 10 segundos" class="inline-flex flex-col items-center justify-center w-14 h-14 rounded-full bg-dark-scrim/50 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/75 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
-          <path d="M21 3v5h-5"></path>
-        </svg>
-        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">+10s</span>
-      </button>
-    </section>
+```yaml
+spacing:
+  gutter-xs: 4px
+  gutter-sm: 8px
+  gutter-md: 16px
+  gutter-lg: 24px
+  gutter-xl: 32px
+  hud-pad: 20px
+```
 
-    <!-- Status Toast (Connection / Fit Mode feedback) -->
-    <div id="status-toast" role="status" class="absolute top-20 left-1/2 -translate-x-1/2 z-30 px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high/90 border border-dark-outline/40 text-dark-on-surface font-body text-body-md" hidden>
-      <span id="status-toast-text" data-design-text-token="body-md">Conectando señal en vivo...</span>
-    </div>
+## Elevation & Depth
 
-    <!-- BOTTOM CONTROL BAR: Scrubber + Forward/Live Controls + Fit/Fill SVG + Fullscreen SVG -->
-    <footer id="hud-bottom" class="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-gutter-sm px-gutter-lg pb-gutter-md pt-gutter-sm transition-opacity duration-hud-fade ease-hud-fade">
+Depth is achieved through **directional gradient scrims** (top-down and bottom-up) and **low-contrast translucent pill surfaces** rather than heavy drop shadows. Floating HUD buttons sit on subtle translucent dark fills with hairline borders so they never obscure the live broadcast.
 
-      <!-- Live DVR Progress Bar -->
-      <div class="w-full flex items-center gap-gutter-md">
-        <span id="time-status" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">EN DIRECTO</span>
-        <div class="relative flex-1 flex items-center h-6">
-          <div class="w-full h-1.5 rounded-full bg-dark-surface-container-high overflow-hidden">
-            <div id="progress-fill" class="h-full bg-live w-full rounded-full"></div>
-          </div>
-          <input id="live-scrubber" type="range" min="0" max="100" value="100" aria-label="Barra de progreso de transmisión en vivo" class="live-scrubber absolute inset-0 w-full h-full opacity-0">
-        </div>
-        <span id="stream-quality" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">HLS AUTO</span>
-      </div>
+## Shapes
 
-      <!-- Bottom Action Row -->
-      <div class="flex items-center justify-between gap-gutter-md">
-        <!-- Left Controls: Play/Pause, Volume/Mute, Adelantar +10s, Ir al Vivo -->
-        <div class="flex items-center gap-gutter-sm">
-          <button id="btn-mute" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Activar o silenciar sonido" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-scrim/45 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/70 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <svg id="icon-muted" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <line x1="23" y1="9" x2="17" y2="15"></line>
-              <line x1="17" y1="9" x2="23" y2="15"></line>
-            </svg>
-            <svg id="icon-volume" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-            </svg>
-          </button>
+Circular touch targets (`full`) for primary transport and corner SVG icon buttons, paired with soft pill capsules (`full`) for the **EN VIVO** badge and compact rounded corners (`md`) for secondary settings or URL input drawers.
 
-          <button id="btn-forward-bar" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" aria-label="Adelantar transmisión" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-dark-scrim/45 text-dark-on-surface border border-dark-outline/40 font-label text-label-lg hover:bg-dark-scrim/70 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="5 4 15 12 5 20 5 4"></polygon>
-              <line x1="19" y1="5" x2="19" y2="19"></line>
-            </svg>
-            <span data-design-text-token="label-lg">Adelantar</span>
-          </button>
-        </div>
+```yaml
+rounded:
+  sm: 6px
+  DEFAULT: 10px
+  md: 14px
+  lg: 20px
+  full: 9999px
+```
 
-        <!-- Right Controls: Aspect Fill/Fit SVG Button + Fullscreen SVG Button -->
-        <div class="flex items-center gap-gutter-sm">
-          <!-- SVG Button Next to Fullscreen: Toggle Horizontal Fill/Fit (Ajustada / Rellenada) -->
-          <button id="btn-fit-mode" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Modo pantalla ajustada o rellenada" title="Ajustar / Rellenar pantalla" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-scrim/55 text-dark-on-surface border border-dark-outline/50 hover:bg-dark-scrim/80 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <!-- Expand-to-fill SVG icon -->
-            <svg id="icon-fit-cover" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-              <path d="M7 9l-2 3 2 3"></path>
-              <path d="M17 9l2 3-2 3"></path>
-              <line x1="9" y1="12" x2="15" y2="12"></line>
-            </svg>
-            <!-- Contain/Original SVG icon -->
-            <svg id="icon-fit-contain" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-              <rect x="6" y="8" width="12" height="8" rx="1"></rect>
-            </svg>
-          </button>
+## Motion & Micro-interaction
 
-          <!-- Fullscreen SVG Button (Bottom-Right) -->
-          <button id="btn-fullscreen" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Pantalla completa horizontal" title="Pantalla completa" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-scrim/55 text-dark-on-surface border border-dark-outline/50 hover:bg-dark-scrim/80 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <svg id="icon-fs-enter" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
-            </svg>
-            <svg id="icon-fs-exit" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-              <path d="M4 14h6v6m10-10h-6V4m0 6l7-7M3 21l7-7"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </footer>
+HUD controls respond immediately (`100ms`) to taps and fades out smoothly when idle so the live stream stays unobstructed. Seek feedback (+10s / -10s) uses crisp scale and opacity transitions without layout shifts.
 
-  </main>
+```yaml
+motion:
+  state-change:
+    duration: 100ms
+    delay: 0ms
+    timingFunction: ease-out
+  hud-fade:
+    duration: 220ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+```
 
-  <script>
-    (function () {
-      // =========================================================================
-      // CONFIGURACIÓN PRINCIPAL PARA GITHUB PAGES + APPCREATOR24
-      // 1. Cambia DEFAULT_STREAM_URL por tu enlace .m3u8 con token, O
-      // 2. Pasa la URL dinámica en AppCreator24:
-      //    https://tu-usuario.github.io/tu-repo/?url=https://.../stream.m3u8?token=XYZ
-      // =========================================================================
-      var DEFAULT_STREAM_URL = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8";
+## Voice & Content Strategy
 
-      var video = document.getElementById("hls-video");
-      var playerRoot = document.getElementById("player-root");
-      var btnPlayPause = document.getElementById("btn-play-pause");
-      var iconPlay = document.getElementById("icon-play");
-      var iconPause = document.getElementById("icon-pause");
-      var btnRewind = document.getElementById("btn-rewind");
-      var btnForward = document.getElementById("btn-forward");
-      var btnForwardBar = document.getElementById("btn-forward-bar");
-      var btnLiveEdge = document.getElementById("btn-live-edge");
-      var liveDot = document.getElementById("live-dot");
-      var liveBadgeText = document.getElementById("live-badge-text");
-      var streamTitleEl = document.getElementById("stream-title");
-      var channelBadgeEl = document.getElementById("channel-badge");
-      var channelNameEl = document.getElementById("channel-name");
-      var btnMute = document.getElementById("btn-mute");
-      var iconMuted = document.getElementById("icon-muted");
-      var iconVolume = document.getElementById("icon-volume");
-      var btnFitMode = document.getElementById("btn-fit-mode");
-      var iconFitCover = document.getElementById("icon-fit-cover");
-      var iconFitContain = document.getElementById("icon-fit-contain");
-      var fitModeLabel = document.getElementById("fit-mode-label");
-      var btnFullscreen = document.getElementById("btn-fullscreen");
-      var iconFsEnter = document.getElementById("icon-fs-enter");
-      var iconFsExit = document.getElementById("icon-fs-exit");
-      var statusToast = document.getElementById("status-toast");
-      var statusToastText = document.getElementById("status-toast-text");
-      var timeStatus = document.getElementById("time-status");
-      var progressFill = document.getElementById("progress-fill");
-      var scrubber = document.getElementById("live-scrubber");
-      var streamQuality = document.getElementById("stream-quality");
+Interface copy is in Spanish, concise, and action-oriented:
+- **Live indicator:** `EN VIVO` (uppercase, high-contrast pill).
+- **Controls:** Clear accessible `aria-label` descriptions in Spanish (`Retroceder`, `Adelantar 10 segundos`, `Pantalla completa`, `Ajustar o rellenar pantalla`).
+- **Error / loading states:** Short, helpful status messages (`Conectando señal en vivo...`, `No se pudo cargar la transmisión. Reintentando...`).
 
-      var hudTop = document.getElementById("hud-top");
-      var hudCenter = document.getElementById("hud-center");
-      var hudBottom = document.getElementById("hud-bottom");
-      var hudTopScrim = document.getElementById("hud-top-scrim");
-      var hudBottomScrim = document.getElementById("hud-bottom-scrim");
+## Components
 
-      var EVENTS_JSON_URL = "https://ecuatvhd.github.io/ecuatv/eventos.js";
-      var hlsInstance = null;
-      var fitModes = ["cover", "fill", "contain"];
-      var fitLabels = { cover: "RELLENO", fill: "ESTIRADO", contain: "AJUSTADO" };
-      var fitIndex = 0;
-      var toastTimer = null;
-      var hudTimer = null;
+Component implementations live as individual HTML sticker sheet files in
+`components/`. Each file contains the canonical, styled HTML components with
+`<!-- COMPONENT: name -->` comment markers. Read each file before use.
 
-      function setIconVisible(el, visible) {
-        if (!el) return;
-        el.hidden = !visible;
-        el.style.display = visible ? "block" : "none";
-      }
-
-      function setLiveState(isLive) {
-        if (!btnLiveEdge || !liveBadgeText || !liveDot) return;
-        if (isLive) {
-          liveBadgeText.textContent = "EN VIVO";
-          liveDot.style.display = "inline-block";
-          btnLiveEdge.classList.remove("bg-dark-surface-container-high", "text-dark-on-surface-variant");
-          btnLiveEdge.classList.add("bg-live", "text-on-live", "is-live-pulse");
-        } else {
-          liveBadgeText.textContent = "NO LIVE";
-          liveDot.style.display = "none";
-          btnLiveEdge.classList.remove("bg-live", "text-on-live", "is-live-pulse");
-          btnLiveEdge.classList.add("bg-dark-surface-container-high", "text-dark-on-surface-variant");
-        }
-      }
-
-      function getQueryParam(name) {
-        try {
-          var params = new URLSearchParams(window.location.search);
-          return params.get(name);
-        } catch (e) {}
-        return null;
-      }
-
-      function getStreamUrlFromQuery() {
-        try {
-          var search = window.location.search || "";
-          var match = search.match(/[?&](?:url|src|stream)=([^#]+)/i);
-          if (match && match[1]) {
-            var raw = match[1].trim();
-            try {
-              if (raw.indexOf("%3A") !== -1 || raw.indexOf("%2F") !== -1) {
-                raw = decodeURIComponent(raw);
-              }
-            } catch (e) {}
-            if (raw.length > 0) return raw;
-          }
-          var rParam = getQueryParam("r");
-          if (rParam) {
-            try {
-              return atob(rParam.trim());
-            } catch (e) {}
-          }
-        } catch (e) {}
-        return DEFAULT_STREAM_URL;
-      }
-
-      function applyEventAndChannelMeta(titulo, canalNombre, calidad) {
-        if (titulo && streamTitleEl) {
-          streamTitleEl.textContent = titulo;
-        }
-        if (canalNombre && channelBadgeEl && channelNameEl) {
-          channelNameEl.textContent = calidad ? canalNombre + " · " + calidad : canalNombre;
-          channelBadgeEl.style.display = "inline-flex";
-        }
-      }
-
-      function loadEventMetadataFromJson(activeStreamUrl) {
-        var qTitulo = getQueryParam("titulo") || getQueryParam("evento");
-        var qCanal = getQueryParam("canal") || getQueryParam("nombre");
-        if (qTitulo || qCanal) {
-          applyEventAndChannelMeta(qTitulo, qCanal, getQueryParam("calidad"));
-          return;
-        }
-
-        try {
-          if (typeof fetch !== "function") return;
-          fetch(EVENTS_JSON_URL, { cache: "no-store" })
-            .then(function (res) {
-              return res.ok ? res.text() : "";
-            })
-            .then(function (text) {
-              if (!text) return;
-              var start = text.indexOf("[");
-              var end = text.lastIndexOf("]");
-              if (start === -1 || end === -1) return;
-              var eventos = JSON.parse(text.slice(start, end + 1));
-              if (!Array.isArray(eventos)) return;
-
-              var rParam = getQueryParam("r") || "";
-              for (var i = 0; i < eventos.length; i++) {
-                var ev = eventos[i];
-                if (!ev || !Array.isArray(ev.canales)) continue;
-                for (var j = 0; j < ev.canales.length; j++) {
-                  var ch = ev.canales[j];
-                  if (!ch || !ch.url) continue;
-                  var matchesDirect = activeStreamUrl && ch.url.indexOf(activeStreamUrl) !== -1;
-                  var matchesBase64 = rParam && ch.url.indexOf(rParam) !== -1;
-                  var decodedMatch = false;
-                  try {
-                    var rMatch = ch.url.match(/[?&]r=([^&]+)/i);
-                    if (rMatch && rMatch[1] && activeStreamUrl && atob(rMatch[1]) === activeStreamUrl) {
-                      decodedMatch = true;
-                    }
-                  } catch (e) {}
-                  if (matchesDirect || matchesBase64 || decodedMatch) {
-                    applyEventAndChannelMeta(ev.titulo, ch.nombre, ch.calidad);
-                    return;
-                  }
-                }
-              }
-            })
-            .catch(function () {});
-        } catch (e) {}
-      }
-
-      function showToast(msg) {
-        if (!statusToast || !statusToastText) return;
-        statusToastText.textContent = msg;
-        statusToast.hidden = false;
-        statusToast.style.display = "block";
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          statusToast.hidden = true;
-          statusToast.style.display = "none";
-        }, 2400);
-      }
-
-      function resetHudTimer() {
-        hudTop.style.opacity = "1";
-        hudCenter.style.opacity = "1";
-        hudBottom.style.opacity = "1";
-        hudTopScrim.style.opacity = "1";
-        hudBottomScrim.style.opacity = "1";
-        hudTop.style.pointerEvents = "auto";
-        hudCenter.style.pointerEvents = "auto";
-        hudBottom.style.pointerEvents = "auto";
-        if (hudTimer) clearTimeout(hudTimer);
-        hudTimer = setTimeout(function () {
-          if (!video.paused) {
-            hudTop.style.opacity = "0";
-            hudCenter.style.opacity = "0";
-            hudBottom.style.opacity = "0";
-            hudTopScrim.style.opacity = "0";
-            hudBottomScrim.style.opacity = "0";
-            hudTop.style.pointerEvents = "none";
-            hudCenter.style.pointerEvents = "none";
-            hudBottom.style.pointerEvents = "none";
-          }
-        }, 4200);
-      }
-
-      function updatePlayIcons() {
-        var paused = video.paused;
-        setIconVisible(iconPlay, paused);
-        setIconVisible(iconPause, !paused);
-      }
-
-      function updateMuteIcons() {
-        var muted = video.muted || video.volume === 0;
-        setIconVisible(iconMuted, muted);
-        setIconVisible(iconVolume, !muted);
-      }
-
-      function tryNativePlayback(streamUrl) {
-        if (hlsInstance) {
-          hlsInstance.destroy();
-          hlsInstance = null;
-        }
-        video.src = streamUrl;
-        video.load();
-        video.play().catch(function () {});
-      }
-
-      function loadHlsStream(streamUrl) {
-        if (!streamUrl) {
-          setLiveState(false);
-          return;
-        }
-        setLiveState(false);
-        showToast("Conectando señal en vivo...");
-
-        if (hlsInstance) {
-          hlsInstance.destroy();
-          hlsInstance = null;
-        }
-
-        var networkRetries = 0;
-
-        if (typeof Hls !== "undefined" && Hls.isSupported()) {
-          hlsInstance = new Hls({
-            enableWorker: true,
-            lowLatencyMode: true,
-            liveSyncDurationCount: 3,
-            liveMaxLatencyDurationCount: 6,
-            backBufferLength: 60,
-            xhrSetup: function (xhr) {
-              xhr.withCredentials = false;
-            }
-          });
-          hlsInstance.loadSource(streamUrl);
-          hlsInstance.attachMedia(video);
-          hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
-            networkRetries = 0;
-            setLiveState(true);
-            video.play().catch(function () {});
-            showToast("Señal en vivo lista");
-          });
-          hlsInstance.on(Hls.Events.LEVEL_SWITCHED, function (event, data) {
-            if (hlsInstance && hlsInstance.levels && hlsInstance.levels[data.level]) {
-              var h = hlsInstance.levels[data.level].height;
-              streamQuality.textContent = h ? h + "p LIVE" : "HLS LIVE";
-            }
-          });
-          hlsInstance.on(Hls.Events.ERROR, function (event, data) {
-            if (data.fatal) {
-              setLiveState(false);
-              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                networkRetries += 1;
-                if (networkRetries <= 1) {
-                  showToast("Reconectando señal...");
-                  hlsInstance.startLoad();
-                } else {
-                  showToast("Probando modo nativo...");
-                  tryNativePlayback(streamUrl);
-                }
-              } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-                hlsInstance.recoverMediaError();
-              } else {
-                tryNativePlayback(streamUrl);
-              }
-            }
-          });
-        } else {
-          tryNativePlayback(streamUrl);
-        }
-      }
-
-      function jumpToLiveEdge() {
-        try {
-          if (hlsInstance && typeof hlsInstance.liveSyncPosition === "number" && hlsInstance.liveSyncPosition > 0) {
-            video.currentTime = hlsInstance.liveSyncPosition;
-          } else if (video.seekable && video.seekable.length > 0) {
-            video.currentTime = video.seekable.end(video.seekable.length - 1);
-          }
-          timeStatus.textContent = "EN DIRECTO";
-          progressFill.style.width = "100%";
-          scrubber.value = "100";
-          showToast("Sincronizado en vivo");
-        } catch (e) {}
-      }
-
-      function seekBy(seconds) {
-        try {
-          if (video.seekable && video.seekable.length > 0) {
-            var start = video.seekable.start(0);
-            var end = video.seekable.end(video.seekable.length - 1);
-            var target = Math.max(start, Math.min(end, video.currentTime + seconds));
-            video.currentTime = target;
-            showToast(seconds > 0 ? "Adelantado +" + seconds + "s" : "Retrocedido " + seconds + "s");
-          } else {
-            video.currentTime = Math.max(0, video.currentTime + seconds);
-          }
-        } catch (e) {}
-      }
-
-      function enterHorizontalFullscreen() {
-        try {
-          if (!document.fullscreenElement) {
-            var req = playerRoot.requestFullscreen || playerRoot.webkitRequestFullscreen;
-            if (req) {
-              var p = req.call(playerRoot);
-              if (p && p.then) {
-                p.then(function () {
-                  try {
-                    if (screen.orientation && screen.orientation.lock) {
-                      screen.orientation.lock("landscape").catch(function () {});
-                    }
-                  } catch (e) {}
-                }).catch(function () {});
-              }
-            }
-          }
-        } catch (e) {}
-      }
-
-      function applyFitMode(mode) {
-        video.classList.remove("object-cover", "object-fill", "object-contain");
-        video.classList.add("object-" + mode);
-        fitModeLabel.textContent = fitLabels[mode];
-        setIconVisible(iconFitCover, mode !== "contain");
-        setIconVisible(iconFitContain, mode === "contain");
-      }
-
-      function toggleFitMode() {
-        fitIndex = (fitIndex + 1) % fitModes.length;
-        var mode = fitModes[fitIndex];
-        applyFitMode(mode);
-        if (mode === "cover" || mode === "fill") {
-          enterHorizontalFullscreen();
-        }
-        showToast("Pantalla: " + fitLabels[mode]);
-      }
-
-      function toggleFullscreen() {
-        try {
-          if (!document.fullscreenElement) {
-            fitIndex = 0;
-            applyFitMode("cover");
-            enterHorizontalFullscreen();
-            showToast("Pantalla completa horizontal");
-          } else {
-            var exit = document.exitFullscreen || document.webkitExitFullscreen;
-            if (exit) exit.call(document);
-          }
-        } catch (e) {}
-      }
-
-      // Event Listeners
-      playerRoot.addEventListener("pointerdown", resetHudTimer);
-      playerRoot.addEventListener("mousemove", resetHudTimer);
-
-      btnPlayPause.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (video.paused) {
-          video.play().catch(function () {});
-        } else {
-          video.pause();
-        }
-        updatePlayIcons();
-        resetHudTimer();
-      });
-
-      btnRewind.addEventListener("click", function (e) {
-        e.stopPropagation();
-        seekBy(-10);
-        resetHudTimer();
-      });
-
-      btnForward.addEventListener("click", function (e) {
-        e.stopPropagation();
-        seekBy(10);
-        resetHudTimer();
-      });
-
-      btnForwardBar.addEventListener("click", function (e) {
-        e.stopPropagation();
-        seekBy(10);
-        resetHudTimer();
-      });
-
-      btnLiveEdge.addEventListener("click", function (e) {
-        e.stopPropagation();
-        jumpToLiveEdge();
-        resetHudTimer();
-      });
-
-      btnMute.addEventListener("click", function (e) {
-        e.stopPropagation();
-        video.muted = !video.muted;
-        if (!video.muted && video.volume === 0) {
-          video.volume = 1;
-        }
-        updateMuteIcons();
-        resetHudTimer();
-      });
-
-      btnFitMode.addEventListener("click", function (e) {
-        e.stopPropagation();
-        toggleFitMode();
-        resetHudTimer();
-      });
-
-      btnFullscreen.addEventListener("click", function (e) {
-        e.stopPropagation();
-        toggleFullscreen();
-        resetHudTimer();
-      });
-
-      document.addEventListener("fullscreenchange", function () {
-        var isFs = !!document.fullscreenElement;
-        setIconVisible(iconFsEnter, !isFs);
-        setIconVisible(iconFsExit, isFs);
-      });
-
-      scrubber.addEventListener("input", function () {
-        try {
-          if (video.seekable && video.seekable.length > 0) {
-            var start = video.seekable.start(0);
-            var end = video.seekable.end(video.seekable.length - 1);
-            var pct = Number(scrubber.value) / 100;
-            video.currentTime = start + (end - start) * pct;
-            progressFill.style.width = (pct * 100).toFixed(1) + "%";
-          }
-        } catch (e) {}
-      });
-
-      video.addEventListener("playing", function () {
-        setLiveState(true);
-        updatePlayIcons();
-        resetHudTimer();
-      });
-      video.addEventListener("play", updatePlayIcons);
-      video.addEventListener("pause", updatePlayIcons);
-      video.addEventListener("error", function () {
-        setLiveState(false);
-      });
-      video.addEventListener("timeupdate", function () {
-        try {
-          if (video.seekable && video.seekable.length > 0) {
-            var start = video.seekable.start(0);
-            var end = video.seekable.end(video.seekable.length - 1);
-            var span = Math.max(1, end - start);
-            var pct = Math.min(100, Math.max(0, ((video.currentTime - start) / span) * 100));
-            progressFill.style.width = pct.toFixed(1) + "%";
-            scrubber.value = String(Math.round(pct));
-            var lag = Math.round(end - video.currentTime);
-            timeStatus.textContent = lag <= 6 ? "EN DIRECTO" : "-" + lag + "s";
-          }
-        } catch (e) {}
-      });
-
-      // Initialize
-      var initialStreamUrl = getStreamUrlFromQuery();
-      updatePlayIcons();
-      updateMuteIcons();
-      setLiveState(false);
-      loadEventMetadataFromJson(initialStreamUrl);
-      loadHlsStream(initialStreamUrl);
-    })();
-  </script>
-
-
-</body></html>
+- **Badge** → `@components/badge.html` — `badge-numeric`, `badge-dot`
+- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
+- **Typography** → `@components/typography.html` — `typography-display`, `typography-body`, `typography-label`
