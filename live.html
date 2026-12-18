@@ -282,4 +282,400 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <svg id="icon-fs-enter" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
             </svg>
-        
+            <svg id="icon-fs-exit" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M4 14h6v6m10-10h-6V4m0 6l7-7M3 21l7-7"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Stream URL Configuration Modal (Hidden by default, opens from top-right link icon) -->
+    <div id="source-modal" class="fixed inset-0 z-40 flex items-center justify-center bg-dark-scrim/80 p-gutter-md" hidden>
+      <div class="w-full max-w-lg rounded-md bg-dark-surface-container border border-dark-outline/50 p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">URL de transmisión HLS (.m3u8)</h2>
+          <button id="btn-close-source" type="button" aria-label="Cerrar configuración" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container-high text-dark-on-surface hover:opacity-80">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">
+          Pega tu enlace .m3u8 con token o pásalo por parámetro (?url=...) desde AppCreator24.
+        </p>
+        <input id="input-stream-url" type="url" placeholder="https://servidor.com/live/canal.m3u8?token=..." class="w-full rounded px-gutter-md py-gutter-sm bg-dark-surface-container-low border border-dark-outline text-dark-on-surface font-mono text-mono-sm focus:outline-none focus:border-accent">
+        <div class="flex items-center justify-end gap-gutter-sm">
+          <button id="btn-load-stream" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-90 active:scale-95">
+            <span data-design-text-token="label-lg">Reproducir señal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // CONFIGURACIÓN PRINCIPAL PARA GITHUB PAGES + APPCREATOR24
+      // 1. Cambia DEFAULT_STREAM_URL por tu enlace .m3u8 con token, O
+      // 2. Pasa la URL dinámica en AppCreator24:
+      //    https://tu-usuario.github.io/tu-repo/?url=https://.../stream.m3u8?token=XYZ
+      // =========================================================================
+      var DEFAULT_STREAM_URL = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8";
+
+      var video = document.getElementById("hls-video");
+      var playerRoot = document.getElementById("player-root");
+      var btnPlayPause = document.getElementById("btn-play-pause");
+      var iconPlay = document.getElementById("icon-play");
+      var iconPause = document.getElementById("icon-pause");
+      var btnRewind = document.getElementById("btn-rewind");
+      var btnForward = document.getElementById("btn-forward");
+      var btnForwardBar = document.getElementById("btn-forward-bar");
+      var btnLiveEdge = document.getElementById("btn-live-edge");
+      var btnMute = document.getElementById("btn-mute");
+      var iconMuted = document.getElementById("icon-muted");
+      var iconVolume = document.getElementById("icon-volume");
+      var btnFitMode = document.getElementById("btn-fit-mode");
+      var iconFitCover = document.getElementById("icon-fit-cover");
+      var iconFitContain = document.getElementById("icon-fit-contain");
+      var fitModeLabel = document.getElementById("fit-mode-label");
+      var btnFullscreen = document.getElementById("btn-fullscreen");
+      var iconFsEnter = document.getElementById("icon-fs-enter");
+      var iconFsExit = document.getElementById("icon-fs-exit");
+      var statusToast = document.getElementById("status-toast");
+      var statusToastText = document.getElementById("status-toast-text");
+      var timeStatus = document.getElementById("time-status");
+      var progressFill = document.getElementById("progress-fill");
+      var scrubber = document.getElementById("live-scrubber");
+      var streamQuality = document.getElementById("stream-quality");
+      var sourceModal = document.getElementById("source-modal");
+      var btnOpenSource = document.getElementById("btn-open-source");
+      var btnCloseSource = document.getElementById("btn-close-source");
+      var inputStreamUrl = document.getElementById("input-stream-url");
+      var btnLoadStream = document.getElementById("btn-load-stream");
+
+      var hudTop = document.getElementById("hud-top");
+      var hudCenter = document.getElementById("hud-center");
+      var hudBottom = document.getElementById("hud-bottom");
+      var hudTopScrim = document.getElementById("hud-top-scrim");
+      var hudBottomScrim = document.getElementById("hud-bottom-scrim");
+
+      var hlsInstance = null;
+      var fitModes = ["cover", "fill", "contain"];
+      var fitLabels = { cover: "RELLENO", fill: "ESTIRADO", contain: "AJUSTADO" };
+      var fitIndex = 0;
+      var toastTimer = null;
+      var hudTimer = null;
+
+      function getStreamUrlFromQuery() {
+        try {
+          var search = window.location.search || "";
+          var match = search.match(/[?&](?:url|src|stream)=([^#]+)/i);
+          if (match && match[1]) {
+            var raw = match[1].trim();
+            try {
+              if (raw.indexOf("%3A") !== -1 || raw.indexOf("%2F") !== -1) {
+                raw = decodeURIComponent(raw);
+              }
+            } catch (e) {}
+            if (raw.length > 0) return raw;
+          }
+        } catch (e) {}
+        return DEFAULT_STREAM_URL;
+      }
+
+      function showToast(msg) {
+        if (!statusToast || !statusToastText) return;
+        statusToastText.textContent = msg;
+        statusToast.hidden = false;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          statusToast.hidden = true;
+        }, 2400);
+      }
+
+      function resetHudTimer() {
+        hudTop.style.opacity = "1";
+        hudCenter.style.opacity = "1";
+        hudBottom.style.opacity = "1";
+        hudTopScrim.style.opacity = "1";
+        hudBottomScrim.style.opacity = "1";
+        if (hudTimer) clearTimeout(hudTimer);
+        hudTimer = setTimeout(function () {
+          if (!video.paused && sourceModal.hidden) {
+            hudTop.style.opacity = "0";
+            hudCenter.style.opacity = "0";
+            hudBottom.style.opacity = "0";
+            hudTopScrim.style.opacity = "0";
+            hudBottomScrim.style.opacity = "0";
+          }
+        }, 4200);
+      }
+
+      function updatePlayIcons() {
+        var paused = video.paused;
+        iconPlay.hidden = !paused;
+        iconPause.hidden = paused;
+      }
+
+      function updateMuteIcons() {
+        var muted = video.muted || video.volume === 0;
+        iconMuted.hidden = !muted;
+        iconVolume.hidden = muted;
+      }
+
+      function tryNativePlayback(streamUrl) {
+        if (hlsInstance) {
+          hlsInstance.destroy();
+          hlsInstance = null;
+        }
+        video.src = streamUrl;
+        video.load();
+        video.play().catch(function () {});
+      }
+
+      function loadHlsStream(streamUrl) {
+        if (!streamUrl) return;
+        inputStreamUrl.value = streamUrl;
+        showToast("Conectando señal en vivo...");
+
+        if (hlsInstance) {
+          hlsInstance.destroy();
+          hlsInstance = null;
+        }
+
+        var networkRetries = 0;
+
+        if (typeof Hls !== "undefined" && Hls.isSupported()) {
+          hlsInstance = new Hls({
+            enableWorker: true,
+            lowLatencyMode: true,
+            liveSyncDurationCount: 3,
+            liveMaxLatencyDurationCount: 6,
+            backBufferLength: 60,
+            xhrSetup: function (xhr) {
+              xhr.withCredentials = false;
+            }
+          });
+          hlsInstance.loadSource(streamUrl);
+          hlsInstance.attachMedia(video);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
+            networkRetries = 0;
+            video.play().catch(function () {});
+            showToast("Señal en vivo lista");
+          });
+          hlsInstance.on(Hls.Events.LEVEL_SWITCHED, function (event, data) {
+            if (hlsInstance && hlsInstance.levels && hlsInstance.levels[data.level]) {
+              var h = hlsInstance.levels[data.level].height;
+              streamQuality.textContent = h ? h + "p LIVE" : "HLS LIVE";
+            }
+          });
+          hlsInstance.on(Hls.Events.ERROR, function (event, data) {
+            if (data.fatal) {
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                networkRetries += 1;
+                if (networkRetries <= 1) {
+                  showToast("Reconectando señal...");
+                  hlsInstance.startLoad();
+                } else {
+                  showToast("Probando modo nativo...");
+                  tryNativePlayback(streamUrl);
+                }
+              } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                hlsInstance.recoverMediaError();
+              } else {
+                tryNativePlayback(streamUrl);
+              }
+            }
+          });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          tryNativePlayback(streamUrl);
+        } else {
+          tryNativePlayback(streamUrl);
+        }
+      }
+
+      function jumpToLiveEdge() {
+        try {
+          if (hlsInstance && typeof hlsInstance.liveSyncPosition === "number" && hlsInstance.liveSyncPosition > 0) {
+            video.currentTime = hlsInstance.liveSyncPosition;
+          } else if (video.seekable && video.seekable.length > 0) {
+            video.currentTime = video.seekable.end(video.seekable.length - 1);
+          }
+          timeStatus.textContent = "EN DIRECTO";
+          progressFill.style.width = "100%";
+          scrubber.value = "100";
+          showToast("Sincronizado en vivo");
+        } catch (e) {}
+      }
+
+      function seekBy(seconds) {
+        try {
+          if (video.seekable && video.seekable.length > 0) {
+            var start = video.seekable.start(0);
+            var end = video.seekable.end(video.seekable.length - 1);
+            var target = Math.max(start, Math.min(end, video.currentTime + seconds));
+            video.currentTime = target;
+            showToast(seconds > 0 ? "Adelantado +" + seconds + "s" : "Retrocedido " + seconds + "s");
+          } else {
+            video.currentTime = Math.max(0, video.currentTime + seconds);
+          }
+        } catch (e) {}
+      }
+
+      function toggleFitMode() {
+        fitIndex = (fitIndex + 1) % fitModes.length;
+        var mode = fitModes[fitIndex];
+        video.classList.remove("object-cover", "object-fill", "object-contain");
+        video.classList.add("object-" + mode);
+        fitModeLabel.textContent = fitLabels[mode];
+        iconFitCover.hidden = mode === "contain";
+        iconFitContain.hidden = mode !== "contain";
+        showToast("Pantalla: " + fitLabels[mode]);
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            var req = playerRoot.requestFullscreen || playerRoot.webkitRequestFullscreen;
+            if (req) {
+              var p = req.call(playerRoot);
+              if (p && p.then) {
+                p.then(function () {
+                  try {
+                    if (screen.orientation && screen.orientation.lock) {
+                      screen.orientation.lock("landscape").catch(function () {});
+                    }
+                  } catch (e) {}
+                }).catch(function () {});
+              }
+            }
+          } else {
+            var exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) exit.call(document);
+          }
+        } catch (e) {}
+      }
+
+      // Event Listeners
+      playerRoot.addEventListener("pointerdown", resetHudTimer);
+      playerRoot.addEventListener("mousemove", resetHudTimer);
+
+      btnPlayPause.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (video.paused) {
+          video.play().catch(function () {});
+        } else {
+          video.pause();
+        }
+        updatePlayIcons();
+        resetHudTimer();
+      });
+
+      btnRewind.addEventListener("click", function (e) {
+        e.stopPropagation();
+        seekBy(-10);
+        resetHudTimer();
+      });
+
+      btnForward.addEventListener("click", function (e) {
+        e.stopPropagation();
+        seekBy(10);
+        resetHudTimer();
+      });
+
+      btnForwardBar.addEventListener("click", function (e) {
+        e.stopPropagation();
+        seekBy(10);
+        resetHudTimer();
+      });
+
+      btnLiveEdge.addEventListener("click", function (e) {
+        e.stopPropagation();
+        jumpToLiveEdge();
+        resetHudTimer();
+      });
+
+      btnMute.addEventListener("click", function (e) {
+        e.stopPropagation();
+        video.muted = !video.muted;
+        updateMuteIcons();
+        resetHudTimer();
+      });
+
+      btnFitMode.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleFitMode();
+        resetHudTimer();
+      });
+
+      btnFullscreen.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleFullscreen();
+        resetHudTimer();
+      });
+
+      document.addEventListener("fullscreenchange", function () {
+        var isFs = !!document.fullscreenElement;
+        iconFsEnter.hidden = isFs;
+        iconFsExit.hidden = !isFs;
+      });
+
+      scrubber.addEventListener("input", function () {
+        try {
+          if (video.seekable && video.seekable.length > 0) {
+            var start = video.seekable.start(0);
+            var end = video.seekable.end(video.seekable.length - 1);
+            var pct = Number(scrubber.value) / 100;
+            video.currentTime = start + (end - start) * pct;
+            progressFill.style.width = (pct * 100).toFixed(1) + "%";
+          }
+        } catch (e) {}
+      });
+
+      video.addEventListener("play", updatePlayIcons);
+      video.addEventListener("pause", updatePlayIcons);
+      video.addEventListener("timeupdate", function () {
+        try {
+          if (video.seekable && video.seekable.length > 0) {
+            var start = video.seekable.start(0);
+            var end = video.seekable.end(video.seekable.length - 1);
+            var span = Math.max(1, end - start);
+            var pct = Math.min(100, Math.max(0, ((video.currentTime - start) / span) * 100));
+            progressFill.style.width = pct.toFixed(1) + "%";
+            scrubber.value = String(Math.round(pct));
+            var lag = Math.round(end - video.currentTime);
+            timeStatus.textContent = lag <= 6 ? "EN DIRECTO" : "-" + lag + "s";
+          }
+        } catch (e) {}
+      });
+
+      btnOpenSource.addEventListener("click", function (e) {
+        e.stopPropagation();
+        sourceModal.hidden = false;
+      });
+
+      btnCloseSource.addEventListener("click", function () {
+        sourceModal.hidden = true;
+      });
+
+      btnLoadStream.addEventListener("click", function () {
+        var nextUrl = inputStreamUrl.value.trim();
+        if (nextUrl) {
+          sourceModal.hidden = true;
+          loadHlsStream(nextUrl);
+        }
+      });
+
+      // Initialize
+      updatePlayIcons();
+      updateMuteIcons();
+      loadHlsStream(getStreamUrlFromQuery());
+    })();
+  </script>
+
+
+</body></html>
