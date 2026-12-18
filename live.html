@@ -93,7 +93,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
+  <style data-stitch-css-vh="b1585ca35deefe5f===
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
       box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
@@ -102,9 +102,95 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100%;
       background-color: #07090D;
       overflow: hidden;
       -webkit-tap-highlight-color: transparent;
+    }
+    #player-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+    #player-root:fullscreen,
+    #player-root:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+    #hls-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    input[type=&#34;range&#34;].live-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=&#34;range&#34;].live-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #E11D48;
+      border: 2px solid #F8FAFC;
+    }
+    input[type=&#34;range&#34;].live-scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #E11D48;
+      border: 2px solid #F8FAFC;
+    }
+    @keyframes livePulse {
+      0%, 100% {
+        background-color: #E11D48;
+        box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55);
+      }
+      50% {
+        background-color: #BE123C;
+        box-shadow: 0 0 0 6px rgba(225, 29, 72, 0);
+      }
+    }
+    .is-live-pulse {
+      animation: livePulse 2s ease-in-out infinite;
+    }
+  ">
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #07090D;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #player-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 1024px;
+    }
+    #player-root:fullscreen,
+    #player-root:-webkit-full-screen {
+      width: 100vw !important;
+      height: 1024px !important;
+    }
+    #hls-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
     input[type="range"].live-scrubber {
       -webkit-appearance: none;
@@ -146,41 +232,42 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <body class="bg-dark-surface-dim text-dark-on-surface font-body select-none">
 
   <!-- Full-bleed Horizontal Live Player Root -->
-  <main id="player-root" class="relative w-full min-h-[1024px] bg-dark-surface-dim flex items-center justify-center overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main id="player-root" class="fixed inset-0 w-screen h-[1024px] bg-dark-surface-dim flex items-center justify-center overflow-hidden" data-stitch-vh="h-[1024px]===h-screen">
 
     <!-- Video Element (defaults to object-cover for full-device fill mode) -->
-    <video id="hls-video" class="absolute inset-0 w-full h-full object-cover bg-dark-surface-dim" playsinline webkit-playsinline autoplay muted></video>
+    <video id="hls-video" class="w-full h-full object-cover bg-dark-surface-dim" playsinline webkit-playsinline autoplay muted></video>
 
-    <!-- Ambient Cinema Backdrop when stream is connecting or previewed -->
-    <div id="stream-backdrop" class="absolute inset-0 pointer-events-none bg-gradient-to-t from-dark-surface-dim via-dark-surface-container-low/40 to-dark-surface-dim/80"></div>
+    <!-- Top Directional Scrim (auto-hides completely with HUD) -->
+    <div id="hud-top-scrim" class="absolute inset-x-0 top-0 h-20 pointer-events-none bg-gradient-to-b from-dark-scrim/60 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
 
-    <!-- Top Directional Scrim -->
-    <div id="hud-top-scrim" class="absolute inset-x-0 top-0 h-28 pointer-events-none bg-gradient-to-b from-dark-scrim/80 via-dark-scrim/35 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
+    <!-- Bottom Directional Scrim (auto-hides completely with HUD) -->
+    <div id="hud-bottom-scrim" class="absolute inset-x-0 bottom-0 h-24 pointer-events-none bg-gradient-to-t from-dark-scrim/65 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
 
-    <!-- Bottom Directional Scrim -->
-    <div id="hud-bottom-scrim" class="absolute inset-x-0 bottom-0 h-36 pointer-events-none bg-gradient-to-t from-dark-scrim/90 via-dark-scrim/45 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
-
-    <!-- TOP BAR: Corner Transparent SVG Back (go:exitos) + Live Badge + Stream Title + Quick URL Config -->
+    <!-- TOP BAR: Corner Transparent SVG Back (go:exitos / agenda) + Live Badge + Stream Title + Channel -->
     <header id="hud-top" class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-gutter-lg pt-gutter-md pb-gutter-sm transition-opacity duration-hud-fade ease-hud-fade">
-      <div class="flex items-center gap-gutter-md">
-        <!-- Transparent SVG Back Button with go:exitos for AppCreator24 -->
-        <a id="btn-back-exitos" href="go:exitos" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retroceder" title="Retroceder" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-transparent text-dark-on-surface hover:bg-dark-scrim/35 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+      <div class="flex items-center gap-gutter-md min-w-0">
+        <!-- Transparent SVG Back Button: go:exitos in AppCreator24, agenda.html in web -->
+        <a id="btn-back-exitos" href="go:exitos" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Regresar a la agenda" title="Regresar" class="inline-flex items-center justify-center shrink-0 w-11 h-11 rounded-full bg-transparent text-dark-on-surface hover:bg-dark-scrim/35 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 18l-6-6 6-6"></path>
           </svg>
         </a>
 
         <!-- Live Stream Indicator Badge -->
-        <button id="btn-live-edge" type="button" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" aria-label="Transmisión en vivo, ir al directo" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-live text-on-live font-label text-label-sm uppercase tracking-wider active:scale-95 transition-transform duration-state-change ease-state-change">
+        <button id="btn-live-edge" type="button" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" aria-label="Transmisión en vivo, ir al directo" class="inline-flex items-center shrink-0 gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-live text-on-live font-label text-label-sm uppercase tracking-wider active:scale-95 transition-transform duration-state-change ease-state-change">
           <span id="live-dot" class="w-2 h-2 rounded-full bg-on-live" aria-hidden="true"></span>
-          <span data-design-text-token="label-sm">EN VIVO</span>
+          <span id="live-badge-text" data-design-text-token="label-sm">EN VIVO</span>
         </button>
 
-        <h1 id="stream-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface hidden sm:block">Transmisión en Vivo</h1>
+        <h1 id="stream-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface truncate hidden sm:block">Transmisión en Vivo</h1>
+
+        <span id="channel-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="hidden items-center shrink-0 px-gutter-sm py-gutter-xs rounded-sm bg-dark-scrim/55 border border-dark-outline/40 text-dark-on-surface-variant font-label text-label-sm">
+          <span id="channel-name" data-design-text-token="label-sm"></span>
+        </span>
       </div>
 
       <!-- Right Top Status: Mode Pill -->
-      <div class="flex items-center gap-gutter-sm">
+      <div class="flex items-center shrink-0 gap-gutter-sm">
         <span id="fit-mode-pill" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm bg-dark-scrim/55 border border-dark-outline/40 text-dark-on-surface font-mono text-mono-sm">
           <span id="fit-mode-label" data-design-text-token="mono-sm">RELLENO</span>
         </span>
@@ -310,6 +397,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       var video = document.getElementById("hls-video");
       var playerRoot = document.getElementById("player-root");
+      var btnBackExitos = document.getElementById("btn-back-exitos");
       var btnPlayPause = document.getElementById("btn-play-pause");
       var iconPlay = document.getElementById("icon-play");
       var iconPause = document.getElementById("icon-pause");
@@ -345,6 +433,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var hudTopScrim = document.getElementById("hud-top-scrim");
       var hudBottomScrim = document.getElementById("hud-bottom-scrim");
 
+      var AGENDA_URL = "https://ecuatvhd.github.io/eventos/agenda.html";
       var EVENTS_JSON_URL = "https://ecuatvhd.github.io/ecuatv/eventos.js";
       var hlsInstance = null;
       var fitModes = ["cover", "fill", "contain"];
@@ -352,6 +441,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var fitIndex = 0;
       var toastTimer = null;
       var hudTimer = null;
+      var hudVisible = true;
 
       function setIconVisible(el, visible) {
         if (!el) return;
@@ -476,7 +566,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }, 2400);
       }
 
-      function resetHudTimer() {
+      function showHud() {
+        hudVisible = true;
+        hudTop.style.visibility = "visible";
+        hudCenter.style.visibility = "visible";
+        hudBottom.style.visibility = "visible";
+        hudTopScrim.style.visibility = "visible";
+        hudBottomScrim.style.visibility = "visible";
         hudTop.style.opacity = "1";
         hudCenter.style.opacity = "1";
         hudBottom.style.opacity = "1";
@@ -485,19 +581,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         hudTop.style.pointerEvents = "auto";
         hudCenter.style.pointerEvents = "auto";
         hudBottom.style.pointerEvents = "auto";
+      }
+
+      function hideHud() {
+        hudVisible = false;
+        hudTop.style.opacity = "0";
+        hudCenter.style.opacity = "0";
+        hudBottom.style.opacity = "0";
+        hudTopScrim.style.opacity = "0";
+        hudBottomScrim.style.opacity = "0";
+        hudTop.style.pointerEvents = "none";
+        hudCenter.style.pointerEvents = "none";
+        hudBottom.style.pointerEvents = "none";
+        hudTop.style.visibility = "hidden";
+        hudCenter.style.visibility = "hidden";
+        hudBottom.style.visibility = "hidden";
+        hudTopScrim.style.visibility = "hidden";
+        hudBottomScrim.style.visibility = "hidden";
+      }
+
+      function resetHudTimer() {
+        showHud();
         if (hudTimer) clearTimeout(hudTimer);
         hudTimer = setTimeout(function () {
           if (!video.paused) {
-            hudTop.style.opacity = "0";
-            hudCenter.style.opacity = "0";
-            hudBottom.style.opacity = "0";
-            hudTopScrim.style.opacity = "0";
-            hudBottomScrim.style.opacity = "0";
-            hudTop.style.pointerEvents = "none";
-            hudCenter.style.pointerEvents = "none";
-            hudBottom.style.pointerEvents = "none";
+            hideHud();
           }
-        }, 4200);
+        }, 3500);
       }
 
       function updatePlayIcons() {
@@ -668,8 +778,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       // Event Listeners
-      playerRoot.addEventListener("pointerdown", resetHudTimer);
+      video.addEventListener("click", function () {
+        if (hudVisible && !video.paused) {
+          if (hudTimer) clearTimeout(hudTimer);
+          hideHud();
+        } else {
+          resetHudTimer();
+        }
+      });
       playerRoot.addEventListener("mousemove", resetHudTimer);
+
+      if (btnBackExitos) {
+        btnBackExitos.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var ua = (navigator.userAgent || "").toLowerCase();
+          var isAppCreatorWebView = ua.indexOf("; wv") !== -1 || ua.indexOf("appcreator") !== -1 || typeof window.AppCreator24 !== "undefined";
+          if (isAppCreatorWebView) {
+            setTimeout(function () {
+              if (!document.hidden) {
+                window.location.href = AGENDA_URL;
+              }
+            }, 350);
+          } else {
+            e.preventDefault();
+            window.location.href = AGENDA_URL;
+          }
+        });
+      }
 
       btnPlayPause.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -752,7 +887,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         resetHudTimer();
       });
       video.addEventListener("play", updatePlayIcons);
-      video.addEventListener("pause", updatePlayIcons);
+      video.addEventListener("pause", function () {
+        updatePlayIcons();
+        showHud();
+      });
       video.addEventListener("error", function () {
         setLiveState(false);
       });
@@ -778,6 +916,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       setLiveState(false);
       loadEventMetadataFromJson(initialStreamUrl);
       loadHlsStream(initialStreamUrl);
+      resetHudTimer();
     })();
   </script>
 
