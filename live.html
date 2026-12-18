@@ -166,18 +166,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <h1 id="stream-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface hidden sm:block">Transmisión en Vivo</h1>
       </div>
 
-      <!-- Right Top Status: Mode Pill + Stream Source Button -->
+      <!-- Right Top Status: Mode Pill -->
       <div class="flex items-center gap-gutter-sm">
         <span id="fit-mode-pill" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm bg-dark-scrim/55 border border-dark-outline/40 text-dark-on-surface font-mono text-mono-sm">
           <span id="fit-mode-label" data-design-text-token="mono-sm">RELLENO</span>
         </span>
-
-        <button id="btn-open-source" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Configurar URL HLS" title="Cambiar URL M3U8" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-scrim/45 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/70 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-          </svg>
-        </button>
       </div>
     </header>
 
@@ -290,30 +283,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </footer>
 
-    <!-- Stream URL Configuration Modal (Hidden by default, opens from top-right link icon) -->
-    <div id="source-modal" class="fixed inset-0 z-40 flex items-center justify-center bg-dark-scrim/80 p-gutter-md" hidden>
-      <div class="w-full max-w-lg rounded-md bg-dark-surface-container border border-dark-outline/50 p-gutter-lg flex flex-col gap-gutter-md">
-        <div class="flex items-center justify-between">
-          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">URL de transmisión HLS (.m3u8)</h2>
-          <button id="btn-close-source" type="button" aria-label="Cerrar configuración" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container-high text-dark-on-surface hover:opacity-80">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">
-          Pega tu enlace .m3u8 con token o pásalo por parámetro (?url=...) desde AppCreator24.
-        </p>
-        <input id="input-stream-url" type="url" placeholder="https://servidor.com/live/canal.m3u8?token=..." class="w-full rounded px-gutter-md py-gutter-sm bg-dark-surface-container-low border border-dark-outline text-dark-on-surface font-mono text-mono-sm focus:outline-none focus:border-accent">
-        <div class="flex items-center justify-end gap-gutter-sm">
-          <button id="btn-load-stream" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-90 active:scale-95">
-            <span data-design-text-token="label-lg">Reproducir señal</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
   </main>
 
   <script>
@@ -351,11 +320,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var progressFill = document.getElementById("progress-fill");
       var scrubber = document.getElementById("live-scrubber");
       var streamQuality = document.getElementById("stream-quality");
-      var sourceModal = document.getElementById("source-modal");
-      var btnOpenSource = document.getElementById("btn-open-source");
-      var btnCloseSource = document.getElementById("btn-close-source");
-      var inputStreamUrl = document.getElementById("input-stream-url");
-      var btnLoadStream = document.getElementById("btn-load-stream");
 
       var hudTop = document.getElementById("hud-top");
       var hudCenter = document.getElementById("hud-center");
@@ -405,7 +369,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         hudBottomScrim.style.opacity = "1";
         if (hudTimer) clearTimeout(hudTimer);
         hudTimer = setTimeout(function () {
-          if (!video.paused && sourceModal.hidden) {
+          if (!video.paused) {
             hudTop.style.opacity = "0";
             hudCenter.style.opacity = "0";
             hudBottom.style.opacity = "0";
@@ -439,7 +403,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       function loadHlsStream(streamUrl) {
         if (!streamUrl) return;
-        inputStreamUrl.value = streamUrl;
         showToast("Conectando señal en vivo...");
 
         if (hlsInstance) {
@@ -526,18 +489,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         } catch (e) {}
       }
 
-      function toggleFitMode() {
-        fitIndex = (fitIndex + 1) % fitModes.length;
-        var mode = fitModes[fitIndex];
-        video.classList.remove("object-cover", "object-fill", "object-contain");
-        video.classList.add("object-" + mode);
-        fitModeLabel.textContent = fitLabels[mode];
-        iconFitCover.hidden = mode === "contain";
-        iconFitContain.hidden = mode !== "contain";
-        showToast("Pantalla: " + fitLabels[mode]);
-      }
-
-      function toggleFullscreen() {
+      function enterHorizontalFullscreen() {
         try {
           if (!document.fullscreenElement) {
             var req = playerRoot.requestFullscreen || playerRoot.webkitRequestFullscreen;
@@ -553,6 +505,35 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 }).catch(function () {});
               }
             }
+          }
+        } catch (e) {}
+      }
+
+      function applyFitMode(mode) {
+        video.classList.remove("object-cover", "object-fill", "object-contain");
+        video.classList.add("object-" + mode);
+        fitModeLabel.textContent = fitLabels[mode];
+        iconFitCover.hidden = mode === "contain";
+        iconFitContain.hidden = mode !== "contain";
+      }
+
+      function toggleFitMode() {
+        fitIndex = (fitIndex + 1) % fitModes.length;
+        var mode = fitModes[fitIndex];
+        applyFitMode(mode);
+        if (mode === "cover" || mode === "fill") {
+          enterHorizontalFullscreen();
+        }
+        showToast("Pantalla: " + fitLabels[mode]);
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            fitIndex = 0;
+            applyFitMode("cover");
+            enterHorizontalFullscreen();
+            showToast("Pantalla completa horizontal");
           } else {
             var exit = document.exitFullscreen || document.webkitExitFullscreen;
             if (exit) exit.call(document);
@@ -651,23 +632,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             timeStatus.textContent = lag <= 6 ? "EN DIRECTO" : "-" + lag + "s";
           }
         } catch (e) {}
-      });
-
-      btnOpenSource.addEventListener("click", function (e) {
-        e.stopPropagation();
-        sourceModal.hidden = false;
-      });
-
-      btnCloseSource.addEventListener("click", function () {
-        sourceModal.hidden = true;
-      });
-
-      btnLoadStream.addEventListener("click", function () {
-        var nextUrl = inputStreamUrl.value.trim();
-        if (nextUrl) {
-          sourceModal.hidden = true;
-          loadHlsStream(nextUrl);
-        }
       });
 
       // Initialize
