@@ -1,0 +1,285 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Reproductor En Vivo HLS — StreamLive</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="bff4f869010849e0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'live': '#E11D48',
+        'on-live': '#FFFFFF',
+        'accent': '#38BDF8',
+        'on-accent': '#082F49',
+        'success': '#10B981',
+        'on-success': '#022C22',
+        'light-primary': '#B80035',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E11D48',
+        'light-on-primary-container': '#FFFFFF',
+        'light-surface': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#94A3B8',
+        'dark-primary': '#E11D48',
+        'dark-on-primary': '#FFFFFF',
+        'dark-primary-container': '#BE0037',
+        'dark-on-primary-container': '#FFEDEC',
+        'dark-surface': '#0B0D12',
+        'dark-surface-dim': '#07090D',
+        'dark-surface-container-low': '#12151E',
+        'dark-surface-container': '#181C27',
+        'dark-surface-container-high': '#222736',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#475569',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '14px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'hud-pad': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'hud-fade': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'hud-fade': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'hud-fade': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #07090D;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="range"].live-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].live-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #E11D48;
+      border: 2px solid #F8FAFC;
+    }
+    input[type="range"].live-scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #E11D48;
+      border: 2px solid #F8FAFC;
+    }
+  </style>
+</head>
+<body class="bg-dark-surface-dim text-dark-on-surface font-body select-none">
+
+  <!-- Full-bleed Horizontal Live Player Root -->
+  <main id="player-root" class="relative w-full min-h-[1024px] bg-dark-surface-dim flex items-center justify-center overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Video Element (defaults to object-cover for full-device fill mode) -->
+    <video id="hls-video" class="absolute inset-0 w-full h-full object-cover bg-dark-surface-dim" playsinline webkit-playsinline autoplay muted></video>
+
+    <!-- Ambient Cinema Backdrop when stream is connecting or previewed -->
+    <div id="stream-backdrop" class="absolute inset-0 pointer-events-none bg-gradient-to-t from-dark-surface-dim via-dark-surface-container-low/40 to-dark-surface-dim/80"></div>
+
+    <!-- Top Directional Scrim -->
+    <div id="hud-top-scrim" class="absolute inset-x-0 top-0 h-28 pointer-events-none bg-gradient-to-b from-dark-scrim/80 via-dark-scrim/35 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
+
+    <!-- Bottom Directional Scrim -->
+    <div id="hud-bottom-scrim" class="absolute inset-x-0 bottom-0 h-36 pointer-events-none bg-gradient-to-t from-dark-scrim/90 via-dark-scrim/45 to-transparent transition-opacity duration-hud-fade ease-hud-fade z-10"></div>
+
+    <!-- TOP BAR: Corner Transparent SVG Back (go:exitos) + Live Badge + Stream Title + Quick URL Config -->
+    <header id="hud-top" class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-gutter-lg pt-gutter-md pb-gutter-sm transition-opacity duration-hud-fade ease-hud-fade">
+      <div class="flex items-center gap-gutter-md">
+        <!-- Transparent SVG Back Button with go:exitos for AppCreator24 -->
+        <a id="btn-back-exitos" href="go:exitos" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retroceder" title="Retroceder" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-transparent text-dark-on-surface hover:bg-dark-scrim/35 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </a>
+
+        <!-- Live Stream Indicator Badge -->
+        <button id="btn-live-edge" type="button" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" aria-label="Transmisión en vivo, ir al directo" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-live text-on-live font-label text-label-sm uppercase tracking-wider active:scale-95 transition-transform duration-state-change ease-state-change">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-on-live" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm">EN VIVO</span>
+        </button>
+
+        <h1 id="stream-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface hidden sm:block">Transmisión en Vivo</h1>
+      </div>
+
+      <!-- Right Top Status: Mode Pill + Stream Source Button -->
+      <div class="flex items-center gap-gutter-sm">
+        <span id="fit-mode-pill" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm bg-dark-scrim/55 border border-dark-outline/40 text-dark-on-surface font-mono text-mono-sm">
+          <span id="fit-mode-label" data-design-text-token="mono-sm">RELLENO</span>
+        </span>
+
+        <button id="btn-open-source" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Configurar URL HLS" title="Cambiar URL M3U8" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-scrim/45 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/70 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CENTER TRANSPORT OVERLAY: Rewind -10s | Play/Pause | Forward +10s (Adelantar) -->
+    <section id="hud-center" class="relative z-20 flex items-center justify-center gap-gutter-xl transition-opacity duration-hud-fade ease-hud-fade" aria-label="Controles de reproducción">
+      <!-- Rewind 10s -->
+      <button id="btn-rewind" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Retroceder 10 segundos" class="inline-flex flex-col items-center justify-center w-14 h-14 rounded-full bg-dark-scrim/50 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/75 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">-10s</span>
+      </button>
+
+      <!-- Play / Pause Primary -->
+      <button id="btn-play-pause" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Reproducir o pausar" class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-live text-on-live hover:opacity-90 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <svg id="icon-play" class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+          <polygon points="6 3 20 12 6 21 6 3"></polygon>
+        </svg>
+        <svg id="icon-pause" class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+      </button>
+
+      <!-- Forward 10s (Adelantar) -->
+      <button id="btn-forward" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Adelantar 10 segundos" class="inline-flex flex-col items-center justify-center w-14 h-14 rounded-full bg-dark-scrim/50 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/75 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+          <path d="M21 3v5h-5"></path>
+        </svg>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">+10s</span>
+      </button>
+    </section>
+
+    <!-- Status Toast (Connection / Fit Mode feedback) -->
+    <div id="status-toast" role="status" class="absolute top-20 left-1/2 -translate-x-1/2 z-30 px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high/90 border border-dark-outline/40 text-dark-on-surface font-body text-body-md" hidden>
+      <span id="status-toast-text" data-design-text-token="body-md">Conectando señal en vivo...</span>
+    </div>
+
+    <!-- BOTTOM CONTROL BAR: Scrubber + Forward/Live Controls + Fit/Fill SVG + Fullscreen SVG -->
+    <footer id="hud-bottom" class="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-gutter-sm px-gutter-lg pb-gutter-md pt-gutter-sm transition-opacity duration-hud-fade ease-hud-fade">
+
+      <!-- Live DVR Progress Bar -->
+      <div class="w-full flex items-center gap-gutter-md">
+        <span id="time-status" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">EN DIRECTO</span>
+        <div class="relative flex-1 flex items-center h-6">
+          <div class="w-full h-1.5 rounded-full bg-dark-surface-container-high overflow-hidden">
+            <div id="progress-fill" class="h-full bg-live w-full rounded-full"></div>
+          </div>
+          <input id="live-scrubber" type="range" min="0" max="100" value="100" aria-label="Barra de progreso de transmisión en vivo" class="live-scrubber absolute inset-0 w-full h-full opacity-0">
+        </div>
+        <span id="stream-quality" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">HLS AUTO</span>
+      </div>
+
+      <!-- Bottom Action Row -->
+      <div class="flex items-center justify-between gap-gutter-md">
+        <!-- Left Controls: Play/Pause, Volume/Mute, Adelantar +10s, Ir al Vivo -->
+        <div class="flex items-center gap-gutter-sm">
+          <button id="btn-mute" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Activar o silenciar sonido" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-scrim/45 text-dark-on-surface border border-dark-outline/40 hover:bg-dark-scrim/70 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <svg id="icon-muted" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+            <svg id="icon-volume" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+
+          <button id="btn-forward-bar" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" aria-label="Adelantar transmisión" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-dark-scrim/45 text-dark-on-surface border border-dark-outline/40 font-label text-label-lg hover:bg-dark-scrim/70 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 4 15 12 5 20 5 4"></polygon>
+              <line x1="19" y1="5" x2="19" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-lg">Adelantar</span>
+          </button>
+        </div>
+
+        <!-- Right Controls: Aspect Fill/Fit SVG Button + Fullscreen SVG Button -->
+        <div class="flex items-center gap-gutter-sm">
+          <!-- SVG Button Next to Fullscreen: Toggle Horizontal Fill/Fit (Ajustada / Rellenada) -->
+          <button id="btn-fit-mode" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Modo pantalla ajustada o rellenada" title="Ajustar / Rellenar pantalla" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-scrim/55 text-dark-on-surface border border-dark-outline/50 hover:bg-dark-scrim/80 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <!-- Expand-to-fill SVG icon -->
+            <svg id="icon-fit-cover" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <path d="M7 9l-2 3 2 3"></path>
+              <path d="M17 9l2 3-2 3"></path>
+              <line x1="9" y1="12" x2="15" y2="12"></line>
+            </svg>
+            <!-- Contain/Original SVG icon -->
+            <svg id="icon-fit-contain" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <rect x="6" y="8" width="12" height="8" rx="1"></rect>
+            </svg>
+          </button>
+
+          <!-- Fullscreen SVG Button (Bottom-Right) -->
+          <button id="btn-fullscreen" type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Pantalla completa horizontal" title="Pantalla completa" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-scrim/55 text-dark-on-surface border border-dark-outline/50 hover:bg-dark-scrim/80 active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <svg id="icon-fs-enter" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+        
