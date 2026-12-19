@@ -236,8 +236,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <body class="bg-dark-surface-dim text-dark-on-surface font-body select-none">
 
   <!-- Full-bleed Horizontal Live Player Root -->
-  <main id="player-root" class="fixed inset-0 w-screen h-[1024px] bg-dark-surface-dim flex items-center justify-center overflow-hidden" data-stitch-vh="h-[1024px]===h-screen">
-
+  <main id="player-root" class="fixed inset-0 w-screen h-screen bg-dark-surface-dim overflow-hidden">
     <!-- Video Element (defaults to object-cover for full-device fill mode) -->
     <video id="hls-video" class="w-full h-full object-cover bg-dark-surface-dim" playsinline webkit-playsinline autoplay muted></video>
 
