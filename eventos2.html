@@ -165,66 +165,78 @@
         <p>© 2026 ecuatvhd - Este sitio es solo un directorio informativo.</p>
     </footer>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
+    
+<script>
+document.addEventListener('DOMContentLoaded', function () {
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const encodedUrl = urlParams.get('r');
-            const container = document.getElementById('player-container');
+    const params = new URLSearchParams(window.location.search);
 
-            if (encodedUrl) {
+    const container = document.getElementById('player-container');
 
-                try {
+    // Acepta stream directamente o el formato antiguo r
+    let streamUrl = params.get('stream');
 
-                    let decodedUrl = atob(encodedUrl);
+    if (!streamUrl && params.get('r')) {
+        try {
+            streamUrl = atob(params.get('r'));
+        } catch (e) {
+            streamUrl = null;
+        }
+    }
 
-                    if (
-                        !decodedUrl.startsWith('http://') &&
-                        !decodedUrl.startsWith('https://')
-                    ) {
-                        throw new Error("URL no válida");
-                    }
+    function mostrarError(mensaje) {
+        container.innerHTML = `
+            <div class="error-msg">
+                <h3>⚠️ ${mensaje}</h3>
+                <a href="/eventos/agenda.html" class="btn-back">
+                    Volver a la Agenda
+                </a>
+            </div>
+        `;
+    }
 
-                    const iframe = document.createElement('iframe');
+    if (!streamUrl) {
+        mostrarError('No se especificó ningún canal');
+        return;
+    }
 
-                    iframe.src = decodedUrl;
+    try {
+        const url = new URL(streamUrl);
 
-                    iframe.setAttribute(
-                        'allow',
-                        'autoplay; encrypted-media; fullscreen; picture-in-picture'
-                    );
+        if (!['http:', 'https:'].includes(url.protocol)) {
+            throw new Error('URL no válida');
+        }
 
-                    iframe.setAttribute('allowfullscreen', 'true');
-                    iframe.setAttribute('scrolling', 'no');
+        // Abrir el reproductor live.html con el canal recibido
+        const playerUrl = new URL(
+            '/eventos/live.html',
+            window.location.origin
+        );
 
-                    container.innerHTML = '';
-                    container.appendChild(iframe);
+        playerUrl.searchParams.set('stream', streamUrl);
 
-                } catch (error) {
+        const iframe = document.createElement('iframe');
 
-                    container.innerHTML = `
-                        <div class="error-msg">
-                            <h3>⚠️ Enlace no válido o corrupto</h3>
-                            <p>Por favor, vuelve a la agenda y selecciona otro canal.</p>
-                            <a href="/eventos/agenda.html" class="btn-back">Volver al inicio</a>
-                        </div>
-                    `;
+        iframe.src = playerUrl.href;
 
-                }
+        iframe.setAttribute(
+            'allow',
+            'autoplay; encrypted-media; fullscreen; picture-in-picture'
+        );
 
-            } else {
+        iframe.setAttribute('allowfullscreen', 'true');
+        iframe.setAttribute('scrolling', 'no');
 
-                container.innerHTML = `
-                    <div class="error-msg">
-                        <h3>⚠️ No se especificó ningún evento</h3>
-                        <a href="/eventos/agenda.html" class="btn-back">Volver a la Agenda</a>
-                    </div>
-                `;
+        container.innerHTML = '';
+        container.appendChild(iframe);
 
-            }
+    } catch (error) {
+        mostrarError('Enlace no válido o corrupto');
+    }
 
-        });
-    </script>
+});
+</script>
+
 
 
 
