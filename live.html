@@ -93,6 +93,109 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    
+/* CORRECCIÓN FINAL PARA MÓVILES E IFRAMES */
+html, body {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+
+#player-root {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  display: block !important;
+  background: #000 !important;
+  z-index: 999999 !important;
+}
+
+#hls-video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover;
+  background: #000 !important;
+  z-index: 1 !important;
+}
+
+#hud-top-scrim,
+#hud-bottom-scrim {
+  position: absolute !important;
+  z-index: 5 !important;
+  pointer-events: none !important;
+}
+
+#hud-top {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 20 !important;
+}
+
+#hud-center {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 30 !important;
+  width: max-content !important;
+  max-width: 100% !important;
+}
+
+#hud-bottom {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 20 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#hud-top button,
+#hud-center button,
+#hud-bottom button,
+#hud-bottom input {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+
+#player-root:fullscreen,
+#player-root:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  background: #000 !important;
+}
+
+@media (max-width: 600px) {
+  #hud-top,
+  #hud-bottom {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  #hud-center {
+    gap: 12px !important;
+  }
+}
+
+  </style>
   <style data-stitch-css-vh="b1585ca35deefe5f===
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
