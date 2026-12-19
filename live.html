@@ -176,11 +176,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       -webkit-tap-highlight-color: transparent;
     }
     #player-root {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 1024px;
-    }
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  background: #000 !important;
+  z-index: 999999 !important;
+}
     #player-root:fullscreen,
     #player-root:-webkit-full-screen {
       width: 100vw !important;
