@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Reproductor HLS</title>
     
-    <!-- Estilos de Plyr -->
+    <!-- CSS de Plyr -->
     <link rel="stylesheet" href="https://plyr.io" />
     
     <style>
@@ -75,7 +75,7 @@
 
     <div id="status-screen">
         <h2 id="status-title">Iniciando reproductor...</h2>
-        <p id="status-msg">Buscando configuración del canal...</p>
+        <p id="status-msg">Conectando con la lista de canales...</p>
     </div>
 
     <div class="player-container">
@@ -93,6 +93,9 @@
             const statusTitle = document.getElementById('status-title');
             const statusMsg = document.getElementById('status-msg');
 
+            // Ruta exacta a tu JSON en GitHub
+            const JSON_URL = 'https://ecuatvhd.github.io/ecuatv/canales.json';
+
             function mostrarMensaje(titulo, mensaje) {
                 statusTitle.textContent = titulo;
                 statusMsg.innerHTML = mensaje;
@@ -103,48 +106,44 @@
                 statusScreen.style.display = 'none';
             }
 
+            // 1. Verificar librerías
             if (typeof Plyr === 'undefined' || typeof Hls === 'undefined') {
-                mostrarMensaje('Error de Librerías', 'No se pudieron cargar Plyr o Hls.js.');
+                mostrarMensaje('Error de Librerías', 'No se pudieron cargar los scripts de Plyr o Hls.js.');
                 return;
             }
 
+            // 2. Leer parámetro de la URL (?stream=canal1)
             const urlParams = new URLSearchParams(window.location.search);
             const canalKey = urlParams.get('stream') || urlParams.get('canal') || urlParams.get('c');
 
             if (!canalKey) {
-                mostrarMensaje('Falta el parámetro del canal', 'Abre el enlace agregando <b>?stream=canal1</b> al final.');
+                mostrarMensaje('Canal no especificado', 'Agrega <b>?stream=canal1</b> al final de la URL.');
                 return;
             }
 
-            const posiblesRutas = ['.https://ecuatvhd.github.io/ecuatv/canales.json', 'https://ecuatvhd.github.io/ecuatv/canales.json'];
+            // 3. Descargar canales.json desde /ecuatv/
             let canales = null;
-            let rutaEncontrada = '';
-
-            for (const ruta of posiblesRutas) {
-                try {
-                    const resp = await fetch(`${ruta}?t=${Date.now()}`);
-                    if (resp.ok) {
-                        canales = await resp.json();
-                        rutaEncontrada = ruta;
-                        break;
-                    }
-                } catch (e) {}
-            }
-
-            if (!canales) {
+            try {
+                const resp = await fetch(`${JSON_URL}?t=${Date.now()}`);
+                if (!resp.ok) {
+                    throw new Error(`Error HTTP ${resp.status}`);
+                }
+                canales = await resp.json();
+            } catch (error) {
                 mostrarMensaje(
-                    'No se encontró canales.json',
-                    'No se encontró <b>canales.json</b> en <code>/eventos/</code> ni en la raíz del repositorio.'
+                    'Error al leer canales.json',
+                    `No se pudo cargar <code>${JSON_URL}</code> (${error.message}).`
                 );
                 return;
             }
 
+            // 4. Buscar el canal solicitado
             const canalData = canales[canalKey];
             if (!canalData) {
                 const disponibles = Object.keys(canales).join(', ');
                 mostrarMensaje(
                     'Canal no encontrado',
-                    `La clave <b>"${canalKey}"</b> no existe en <code>${rutaEncontrada}</code>.<br>Disponibles: ${disponibles}`
+                    `La clave <b>"${canalKey}"</b> no existe.<br>Canales disponibles: ${disponibles}`
                 );
                 return;
             }
@@ -154,12 +153,13 @@
             }
 
             if (!canalData.src || canalData.src.trim() === '') {
-                mostrarMensaje('Señal Offline', `El canal <b>${canalData.titulo || canalKey}</b> no tiene enlace activo.`);
+                mostrarMensaje('Señal Offline', `El canal <b>${canalData.titulo || canalKey}</b> no tiene enlace activo en este momento.`);
                 return;
             }
 
             const source = canalData.src.trim();
 
+            // 5. Validar expiración del token
             try {
                 const urlObj = new URL(source);
                 const token = urlObj.searchParams.get('token');
@@ -169,13 +169,14 @@
                         const expTimestamp = parseInt(partes[2], 10);
                         const ahora = Math.floor(Date.now() / 1000);
                         if (!isNaN(expTimestamp) && ahora > expTimestamp) {
-                            mostrarMensaje('Token Expirado', 'El token de este canal ya caducó. Actualízalo en tu JSON.');
+                            mostrarMensaje('Token Expirado', 'El token de este enlace ya caducó. Actualízalo en tu JSON.');
                             return;
                         }
                     }
                 }
             } catch (e) {}
 
+            // 6. Configurar Plyr con todos sus controles
             const defaultOptions = {
                 controls: [
                     'play-large', 'restart', 'rewind', 'play', 'fast-forward',
@@ -189,6 +190,7 @@
                 muted: true
             };
 
+            // 7. Iniciar reproducción HLS
             if (Hls.isSupported()) {
                 const hls = new Hls({
                     maxBufferLength: 30,
@@ -238,7 +240,7 @@
                     if (data.fatal) {
                         const codigo = data.response ? data.response.code : 'Sin respuesta';
                         if (codigo === 403 || codigo === 401) {
-                            mostrarMensaje('Acceso Denegado (403)', 'El servidor rechazó el token o bloquea reproducciones externas.');
+                            mostrarMensaje('Acceso Denegado (403)', 'El servidor rechazó el token o restringe reproducciones externas.');
                         } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
                             mostrarMensaje(
                                 'Bloqueo de Red / CORS',
