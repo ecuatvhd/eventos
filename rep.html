@@ -1,11 +1,11 @@
-            <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Reproductor HLS</title>
     
-    <!-- Estilos oficiales de Plyr (URL completa) -->
+    <!-- Estilos de Plyr -->
     <link rel="stylesheet" href="https://plyr.io" />
     
     <style>
@@ -37,52 +37,52 @@
             height: 100%;
         }
 
-        /* Pantalla completa horizontal sin bordes negros */
         .plyr video {
             width: 100% !important;
             height: 100% !important;
-            object-fit: cover; /* Cambia a 'fill' si prefieres estirar sin recortar */
+            object-fit: cover;
         }
 
-        /* Pantalla de aviso / error */
         #status-screen {
-            display: none;
+            display: flex;
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, 0.92);
+            background: rgba(0, 0, 0, 0.94);
             color: #fff;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 20px;
+            padding: 25px;
             z-index: 9999;
         }
 
         #status-screen h2 {
             color: #ff4757;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             font-size: 1.4rem;
         }
 
         #status-screen p {
-            color: #ccc;
+            color: #ddd;
             font-size: 1rem;
+            max-width: 600px;
+            line-height: 1.5;
         }
     </style>
 </head>
 <body>
 
     <div id="status-screen">
-        <h2 id="status-title">Aviso</h2>
-        <p id="status-msg">Cargando canal...</p>
+        <h2 id="status-title">Iniciando reproductor...</h2>
+        <p id="status-msg">Buscando configuración del canal...</p>
     </div>
 
     <div class="player-container">
         <video id="player" playsinline controls crossorigin></video>
     </div>
 
-    <!-- Librerías HLS.js y Plyr (URLs completas) -->
+    <!-- Librerías HLS.js y Plyr -->
     <script src="https://jsdelivr.net"></script>
     <script src="https://plyr.io"></script>
 
@@ -93,152 +93,167 @@
             const statusTitle = document.getElementById('status-title');
             const statusMsg = document.getElementById('status-msg');
 
-            // IMPORTANTE: Cambia './canales.json' por el nombre exacto de tu archivo JSON en la carpeta /eventos/
-            const JSON_URL = 'https://ecuatvhd.github.io/ecuatv/canales.json';
-
             function mostrarMensaje(titulo, mensaje) {
                 statusTitle.textContent = titulo;
-                statusMsg.textContent = mensaje;
+                statusMsg.innerHTML = mensaje;
                 statusScreen.style.display = 'flex';
-                video.pause();
-                video.removeAttribute('src');
             }
 
-            // Extraer el tiempo de expiración del formato token=hash-id-EXPIRACION-INICIO
-            function verificarExpiracionToken(streamUrl) {
-                try {
-                    const urlObj = new URL(streamUrl);
-                    const token = urlObj.searchParams.get('token');
-                    if (!token) return false;
+            function ocultarMensaje() {
+                statusScreen.style.display = 'none';
+            }
 
+            if (typeof Plyr === 'undefined' || typeof Hls === 'undefined') {
+                mostrarMensaje('Error de Librerías', 'No se pudieron cargar Plyr o Hls.js.');
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const canalKey = urlParams.get('stream') || urlParams.get('canal') || urlParams.get('c');
+
+            if (!canalKey) {
+                mostrarMensaje('Falta el parámetro del canal', 'Abre el enlace agregando <b>?stream=canal1</b> al final.');
+                return;
+            }
+
+            const posiblesRutas = ['./canales.json', '../canales.json'];
+            let canales = null;
+            let rutaEncontrada = '';
+
+            for (const ruta of posiblesRutas) {
+                try {
+                    const resp = await fetch(`${ruta}?t=${Date.now()}`);
+                    if (resp.ok) {
+                        canales = await resp.json();
+                        rutaEncontrada = ruta;
+                        break;
+                    }
+                } catch (e) {}
+            }
+
+            if (!canales) {
+                mostrarMensaje(
+                    'No se encontró canales.json',
+                    'No se encontró <b>canales.json</b> en <code>/eventos/</code> ni en la raíz del repositorio.'
+                );
+                return;
+            }
+
+            const canalData = canales[canalKey];
+            if (!canalData) {
+                const disponibles = Object.keys(canales).join(', ');
+                mostrarMensaje(
+                    'Canal no encontrado',
+                    `La clave <b>"${canalKey}"</b> no existe en <code>${rutaEncontrada}</code>.<br>Disponibles: ${disponibles}`
+                );
+                return;
+            }
+
+            if (canalData.titulo) {
+                document.title = canalData.titulo;
+            }
+
+            if (!canalData.src || canalData.src.trim() === '') {
+                mostrarMensaje('Señal Offline', `El canal <b>${canalData.titulo || canalKey}</b> no tiene enlace activo.`);
+                return;
+            }
+
+            const source = canalData.src.trim();
+
+            try {
+                const urlObj = new URL(source);
+                const token = urlObj.searchParams.get('token');
+                if (token) {
                     const partes = token.split('-');
                     if (partes.length >= 3) {
                         const expTimestamp = parseInt(partes[2], 10);
                         const ahora = Math.floor(Date.now() / 1000);
                         if (!isNaN(expTimestamp) && ahora > expTimestamp) {
-                            return true; // Token expirado
+                            mostrarMensaje('Token Expirado', 'El token de este canal ya caducó. Actualízalo en tu JSON.');
+                            return;
                         }
                     }
-                } catch (e) {
-                    console.warn('No se pudo analizar el token:', e);
                 }
-                return false;
-            }
+            } catch (e) {}
 
-            // Leer ?stream=canal1 (y también soporta ?canal= o ?c=)
-            const urlParams = new URLSearchParams(window.location.search);
-            const canalKey = urlParams.get('stream') || urlParams.get('canal') || urlParams.get('c');
+            const defaultOptions = {
+                controls: [
+                    'play-large', 'restart', 'rewind', 'play', 'fast-forward',
+                    'progress', 'current-time', 'duration', 'mute', 'volume',
+                    'captions', 'settings', 'pip', 'airplay', 'fullscreen'
+                ],
+                settings: ['captions', 'quality', 'speed', 'loop'],
+                speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
+                fullscreen: { enabled: true, fallback: true, iosNative: true },
+                autoplay: true,
+                muted: true
+            };
 
-            if (!canalKey) {
-                mostrarMensaje('Canal no especificado', 'Agrega ?stream=canal1 en la URL.');
-                return;
-            }
+            if (Hls.isSupported()) {
+                const hls = new Hls({
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 60
+                });
 
-            try {
-                const respuesta = await fetch(`${JSON_URL}?t=${Date.now()}`);
-                if (!respuesta.ok) {
-                    throw new Error(`HTTP ${respuesta.status} al buscar ${JSON_URL}`);
-                }
+                hls.loadSource(source);
+                hls.attachMedia(video);
 
-                const canales = await respuesta.json();
-                const canalData = canales[canalKey];
+                hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                    ocultarMensaje();
 
-                if (!canalData) {
-                    mostrarMensaje('Canal no encontrado', `El canal "${canalKey}" no existe en el archivo JSON.`);
-                    return;
-                }
+                    const availableQualities = hls.levels.map((l) => l.height);
+                    availableQualities.unshift(0);
 
-                if (canalData.titulo) {
-                    document.title = canalData.titulo;
-                }
-
-                if (!canalData.src || canalData.src.trim() === '') {
-                    mostrarMensaje('Señal Offline', `El canal "${canalData.titulo || canalKey}" no tiene transmisión activa.`);
-                    return;
-                }
-
-                const source = canalData.src.trim();
-
-                if (verificarExpiracionToken(source)) {
-                    mostrarMensaje('Token Expirado', 'El enlace de transmisión ha caducado. Actualiza el token en tu JSON.');
-                    return;
-                }
-
-                const defaultOptions = {
-                    controls: [
-                        'play-large', 'restart', 'rewind', 'play', 'fast-forward',
-                        'progress', 'current-time', 'duration', 'mute', 'volume',
-                        'captions', 'settings', 'pip', 'airplay', 'fullscreen'
-                    ],
-                    settings: ['captions', 'quality', 'speed', 'loop'],
-                    speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
-                    fullscreen: { enabled: true, fallback: true, iosNative: true },
-                    autoplay: true
-                };
-
-                if (Hls.isSupported()) {
-                    const hls = new Hls({
-                        maxBufferLength: 30,
-                        maxMaxBufferLength: 60
-                    });
-
-                    hls.loadSource(source);
-                    hls.attachMedia(video);
-
-                    hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                        const availableQualities = hls.levels.map((l) => l.height);
-                        availableQualities.unshift(0);
-
-                        defaultOptions.quality = {
-                            default: 0,
-                            options: availableQualities,
-                            forced: true,
-                            onChange: (newQuality) => {
-                                if (newQuality === 0) {
-                                    hls.currentLevel = -1;
-                                } else {
-                                    hls.levels.forEach((level, levelIndex) => {
-                                        if (level.height === newQuality) {
-                                            hls.currentLevel = levelIndex;
-                                        }
-                                    });
-                                }
-                            }
-                        };
-
-                        defaultOptions.i18n = {
-                            qualityLabel: { 0: 'Auto' }
-                        };
-
-                        const player = new Plyr(video, defaultOptions);
-
-                        player.on('enterfullscreen', () => {
-                            if (screen.orientation && screen.orientation.lock) {
-                                screen.orientation.lock('landscape').catch(() => {});
-                            }
-                        });
-                    });
-
-                    hls.on(Hls.Events.ERROR, function (event, data) {
-                        if (data.fatal) {
-                            if (data.response && (data.response.code === 403 || data.response.code === 401)) {
-                                mostrarMensaje('Enlace Expirado', 'El servidor rechazó el token (Error 403).');
-                            } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                                mostrarMensaje('Error de Conexión', 'No se pudo conectar con la señal o fue bloqueada por CORS.');
+                    defaultOptions.quality = {
+                        default: 0,
+                        options: availableQualities,
+                        forced: true,
+                        onChange: (newQuality) => {
+                            if (newQuality === 0) {
+                                hls.currentLevel = -1;
                             } else {
-                                hls.recoverMediaError();
+                                hls.levels.forEach((level, levelIndex) => {
+                                    if (level.height === newQuality) {
+                                        hls.currentLevel = levelIndex;
+                                    }
+                                });
                             }
                         }
+                    };
+
+                    defaultOptions.i18n = {
+                        qualityLabel: { 0: 'Auto' }
+                    };
+
+                    const player = new Plyr(video, defaultOptions);
+
+                    player.on('enterfullscreen', () => {
+                        if (screen.orientation && screen.orientation.lock) {
+                            screen.orientation.lock('landscape').catch(() => {});
+                        }
                     });
+                });
 
-                } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                    video.src = source;
-                    new Plyr(video, defaultOptions);
-                }
+                hls.on(Hls.Events.ERROR, function (event, data) {
+                    if (data.fatal) {
+                        const codigo = data.response ? data.response.code : 'Sin respuesta';
+                        if (codigo === 403 || codigo === 401) {
+                            mostrarMensaje('Acceso Denegado (403)', 'El servidor rechazó el token o bloquea reproducciones externas.');
+                        } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            mostrarMensaje(
+                                'Bloqueo de Red / CORS',
+                                `El navegador bloqueó el stream (Código: ${codigo}) por política CORS/Referer del servidor de origen.`
+                            );
+                        } else {
+                            hls.recoverMediaError();
+                        }
+                    }
+                });
 
-            } catch (error) {
-                mostrarMensaje('Error de Carga', `No se pudo leer el archivo JSON (${error.message}).`);
-                console.error(error);
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                ocultarMensaje();
+                video.src = source;
+                new Plyr(video, defaultOptions);
             }
         });
     </script>
